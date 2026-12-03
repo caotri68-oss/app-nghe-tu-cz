@@ -1,5 +1,13 @@
 <!doctype html>
 <html lang="vi"><head>
+<script>/* cập nhật nóng v12: nếu đã tải bản mới về máy thì chạy bản đó thay cho bản trong APK */
+window.__BV=12;
+(function(){if(window.__HOT)return;try{var u=localStorage.getItem('upd_html'),v=+localStorage.getItem('upd_v')||0;
+if(!u)return;if(v<=window.__BV){localStorage.removeItem('upd_html');localStorage.removeItem('upd_v');localStorage.removeItem('upd_try');return}
+var t=+localStorage.getItem('upd_try')||0;
+if(t>=2){localStorage.removeItem('upd_html');localStorage.removeItem('upd_v');localStorage.removeItem('upd_try');return}
+localStorage.setItem('upd_try',t+1);window.__HOT=1;document.open();document.write(u);document.close()}catch(e){}})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#B59BF4">
@@ -567,6 +575,7 @@ body{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
   <div style="display:flex;gap:8px"><button class="btn sec grow" id="expBtn">Xuất dữ liệu</button><button class="btn sec grow" id="impBtn">Nhập dữ liệu</button></div>
   <input type="file" id="impIn" accept=".json,application/json" hidden>
   <p class="hint" id="verTxt" style="text-align:center;margin:12px 0 0"></p>
+  <button class="btn sec" id="updChk" style="width:100%;margin-top:8px">🔄 Kiểm tra bản mới</button>
   <button class="btn grow" style="width:100%;margin-top:10px" id="closeSet">Xong</button>
 </div></div>
 
@@ -617,7 +626,7 @@ body{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.0/tesseract.min.js"></script>
 <script>
-const APP_VER='v11 · 03.12.26';   // số phiên bản: scripts/bump-ver.py tự tăng khi build APK
+const APP_VER='v12 · 03.12.26';   // số phiên bản: scripts/bump-ver.py tự tăng khi build APK
 const LANGS={cs:['Tiếng Séc','cs-CZ','ces'],en:['Tiếng Anh','en-US','eng'],ja:['Tiếng Nhật','ja-JP','jpn'],de:['Tiếng Đức','de-DE','deu'],vi:['Tiếng Việt','vi-VN','vie']};
 const LFLAG={cs:'🇨🇿',en:'🇬🇧',ja:'🇯🇵',de:'🇩🇪'},LEARN=['cs','en','ja','de'];
 const lShort=k=>(LANGS[k]||LANGS.cs)[0].replace('Tiếng ','');
@@ -1851,6 +1860,28 @@ function goStudy(){
  let l=lessons.find(x=>x.id===S.lastId&&x.a===S.lang&&x.b==='vi'&&!x.gramOnly)||langLessons()[0];
  if(!l)return toast('Chưa có bài nào. Bấm nút + để thêm bài, hoặc cập nhật từ Google Sheet');
  cur=l;mode='cards';fc={i:0,flip:false,order:null};lesson()}
+// ===== CẬP NHẬT NÓNG (v12) =====
+const UPD_SRC=(()=>{const m=/[?&]updsrc=(http:\/\/localhost[^&]*)/.exec(decodeURIComponent(location.search));return m?m[1]:'https://caotri68-oss.github.io/app-nghe-tu-cz/index.html'})();
+const UPD_ON=NATIVE||/[?&]upd=1/.test(location.search);
+let updInfo=null;
+const verNum=s=>{const m=/APP_VER='v(\d+)/.exec(s||'');return m?+m[1]:0};
+const updBar=()=>updInfo?`<div class="card lesson star" id="updGo" style="--h:130;border:2px solid var(--p)"><div class="em"><span>🆕</span></div><div><b>Có bản mới ${esc(updInfo.label)}</b><small>Bấm để cập nhật, mất vài giây</small></div><span class="go">${I.chev}</span></div>`:'';
+async function chkUpd(manual){
+  if(!UPD_ON){if(manual)toast('Bản web luôn là bản mới nhất');return}
+  try{
+    const r=await fetch(UPD_SRC+(UPD_SRC.includes('?')?'&':'?')+'x='+Date.now(),{cache:'no-store'});
+    if(!r.ok)throw new Error('http '+r.status);const t=await r.text();
+    const n=verNum(t),mine=verNum('APP_VER=\''+APP_VER.replace(/^v/,'v')+'\'');
+    if(n>mine&&t.length>100000&&t.includes('</html>')&&/const APP_VER=/.test(t)){const lb=/APP_VER='([^']+)'/.exec(t)[1];updInfo={n,label:lb,html:t};
+      if(screen==='home'&&!curGrp)home();if(manual)toast('Có bản mới '+lb)}
+    else if(manual)toast('Đang dùng bản mới nhất ('+APP_VER+')')
+  }catch(e){if(manual)toast('Không kiểm tra được, kiểm tra mạng nhé')}}
+function doUpd(){if(!updInfo)return;
+  try{localStorage.setItem('upd_html',updInfo.html);localStorage.setItem('upd_v',String(updInfo.n));localStorage.removeItem('upd_try')}
+  catch(e){try{localStorage.removeItem('upd_html')}catch{}return toast('Máy không đủ chỗ lưu bản mới, xoá bớt dữ liệu hoặc cài APK mới')}
+  toast('Đang chạy bản mới…');setTimeout(()=>location.reload(),300)}
+setTimeout(()=>{try{localStorage.removeItem('upd_try')}catch{}},6000);
+setTimeout(()=>chkUpd(false),2500);
 // ===== TÌM KIẾM (v10) =====
 const srNorm=s=>String(s||'').toLowerCase().replace(/đ/g,'d').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9ぁ-ゟ゠-ヿ一-鿿ß ]+/g,' ').replace(/\s+/g,' ').trim();
 function srLev(a,b){if(Math.abs(a.length-b.length)>2)return 9;const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
@@ -1920,7 +1951,7 @@ function home(){
   <div class="tgrid"><div class="acol">${heroHtml()}<button class="chg" id="chg">Đổi bạn</button></div><div class="bcol"><div class="bubble"><small>${greeting()}!</small><b>${esc(S.name||'Robert')}</b><span>${m==='s'?'Học cùng mình nhé!':'Hôm nay học gì nào?'}</span></div><button class="cta" id="goBtn">${I.play} Bắt đầu học ngay</button></div></div></div>
   <main><div class="rowtools"><button class="pillprog" id="goStats">${I.bolt}<span>Tiến độ: ${st.kn}/${st.tot} từ</span></button><button class="pillprog" id="goProf">👤 ${esc(S.name||'Chọn người học')}</button></div>
   <div class="langrow">${LEARN.map(k=>{const n=lessons.filter(l=>l.a===k&&!l.gramOnly&&!isSample(l)).reduce((a,l)=>a+l.items.length,0);return `<button class="chip lch ${S.lang===k?'on':''}" data-lg="${k}">${LFLAG[k]} ${lShort(k)}${n?` <small>${n}</small>`:''}</button>`}).join('')}</div>
-  ${srBar()}<button class="spacebtn" id="spaceBtn">${SPACE==='con'?'👨 Về góc người lớn':'🧒 Sang góc của con'}</button>
+  ${updBar()}${srBar()}<button class="spacebtn" id="spaceBtn">${SPACE==='con'?'👨 Về góc người lớn':'🧒 Sang góc của con'}</button>
   ${dueN?`<div class="card lesson star" id="dueCard" style="--h:15"><div class="em"><span>${I.reset}</span></div><div><b>Cần ôn hôm nay</b><small>${dueN} từ đến hạn ôn lại</small></div><span class="go">${I.chev}</span></div>`:''}
   ${star.items.length?`<div class="card lesson star" id="starCard" style="--h:45"><div class="em"><span>${I.star}</span><img class="lic" src="img/fairy-star.png" alt="" onload="this.parentNode.classList.add('hasimg')" onerror="this.remove()"></div><div><b>Sổ ôn riêng</b><small>${star.items.length?`${star.items.length} từ cần ôn lại · Đã thuộc ${sk}`:'Vào bài, bấm "Chọn" để thêm từ chưa thuộc'}</small>${star.items.length?`<div class="prog"><i style="width:${sk/star.items.length*100}%"></i></div>`:''}</div><span class="go">${I.chev}</span></div>`:''}
   ${list.length?homeCards(list,card):`<div class="empty2"><div class="big2"><div class="av3d m-${m}">${charSvg(S.char)}</div></div>Chưa có bài ${LANGS[S.lang][0]} nào.<br>Bấm nút + để thêm bài đầu tiên nhé!</div>`}
@@ -1930,7 +1961,7 @@ function home(){
   $('#goBtn').onclick=goStudy;$('#goProf').onclick=()=>openProfiles(false);{const dc=$('#dueCard');if(dc)dc.onclick=()=>{cur=makeDue();mode='fc';filter='all';fc={i:0,flip:false,order:null,say:true};lesson()}}
 $('#goStats').onclick=()=>go('stats');
   document.querySelectorAll('[data-lg]').forEach(b=>b.onclick=()=>{if(S.lang===b.dataset.lg)return;S.lang=b.dataset.lg;curGrp='';persistS();home();toast('Đang học '+LANGS[S.lang][0])});
-  $('#spaceBtn').onclick=switchSpace;$('#srchBtn').onclick=()=>openSearch();
+  $('#spaceBtn').onclick=switchSpace;$('#srchBtn').onclick=()=>openSearch();{const ug=$('#updGo');if(ug)ug.onclick=doUpd}
   $('#hero').onclick=()=>{mood('h',1800);burst();dartAll()};
   $('#chg').onclick=e=>{e.stopPropagation();pickChar()};
   bindNav();
@@ -2075,7 +2106,7 @@ function openSet(){
   $('#exOn').onchange=e=>{S.ex=e.target.checked;persistS()};
   $('#setModal').classList.add('show');
 }
-$('#verTxt').innerHTML='Phiên bản <b>'+APP_VER+'</b>';$('#expBtn').onclick=exportData;$('#impBtn').onclick=()=>$('#impIn').click();
+$('#verTxt').innerHTML='Phiên bản <b>'+APP_VER+'</b>';$('#updChk').onclick=async()=>{await chkUpd(true);if(updInfo){$('#setModal').classList.remove('show');home()}};$('#expBtn').onclick=exportData;$('#impBtn').onclick=()=>$('#impIn').click();
 $('#impIn').onchange=e=>{const f=e.target.files[0];if(f)importData(f);e.target.value=''};
 $('#closeSet').onclick=()=>{$('#setModal').classList.remove('show');if(cur)lesson()};
 
