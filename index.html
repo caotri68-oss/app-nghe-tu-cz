@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi"><head>
 <script>/* cập nhật nóng v12: nếu đã tải bản mới về máy thì chạy bản đó thay cho bản trong APK */
-window.__BV=13;
+window.__BV=14;
 (function(){if(window.__HOT)return;try{var u=localStorage.getItem('upd_html'),v=+localStorage.getItem('upd_v')||0;
 if(!u)return;if(v<=window.__BV){localStorage.removeItem('upd_html');localStorage.removeItem('upd_v');localStorage.removeItem('upd_try');return}
 var t=+localStorage.getItem('upd_try')||0;
@@ -575,7 +575,7 @@ body{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
   <div style="display:flex;gap:8px"><button class="btn sec grow" id="expBtn">Xuất dữ liệu</button><button class="btn sec grow" id="impBtn">Nhập dữ liệu</button></div>
   <input type="file" id="impIn" accept=".json,application/json" hidden>
   <p class="hint" id="verTxt" style="text-align:center;margin:12px 0 0"></p>
-  <button class="btn sec" id="updChk" style="width:100%;margin-top:8px">🔄 Kiểm tra bản mới</button>
+  <button class="btn sec" id="updChk" style="width:100%;margin-top:8px">🔄 Kiểm tra & cập nhật</button>
   <button class="btn grow" style="width:100%;margin-top:10px" id="closeSet">Xong</button>
 </div></div>
 
@@ -626,7 +626,7 @@ body{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.0/tesseract.min.js"></script>
 <script>
-const APP_VER='v13 · 03.12.26';   // số phiên bản: scripts/bump-ver.py tự tăng khi build APK
+const APP_VER='v14 · 03.12.26';   // số phiên bản: scripts/bump-ver.py tự tăng khi build APK
 const LANGS={cs:['Tiếng Séc','cs-CZ','ces'],en:['Tiếng Anh','en-US','eng'],ja:['Tiếng Nhật','ja-JP','jpn'],de:['Tiếng Đức','de-DE','deu'],vi:['Tiếng Việt','vi-VN','vie']};
 const LFLAG={cs:'🇨🇿',en:'🇬🇧',ja:'🇯🇵',de:'🇩🇪'},LEARN=['cs','en','ja','de'];
 const lShort=k=>(LANGS[k]||LANGS.cs)[0].replace('Tiếng ','');
@@ -1865,7 +1865,7 @@ const UPD_SRC=(()=>{const m=/[?&]updsrc=(http:\/\/localhost[^&]*)/.exec(decodeUR
 const UPD_ON=NATIVE||/[?&]upd=1/.test(location.search);
 let updInfo=null;
 const verNum=s=>{const m=/APP_VER='v(\d+)/.exec(s||'');return m?+m[1]:0};
-const updBar=()=>updInfo?`<div class="card lesson star" id="updGo" style="--h:130;border:2px solid var(--p)"><div class="em"><span>🆕</span></div><div><b>Có bản mới ${esc(updInfo.label)}</b><small>Bấm để cập nhật, mất vài giây</small></div><span class="go">${I.chev}</span></div>`:'';
+const updBar=()=>updInfo?`<div class="card lesson star" id="updGo" style="--h:130;border:2px solid var(--p)"><div class="em"><span>🆕</span></div><div><b>Có bản mới ${esc(updInfo.label)}</b><small>Chạm 1 lần — tự tải và chạy bản mới</small></div><span class="go">${I.chev}</span></div>`:'';
 async function chkUpd(manual){
   if(!UPD_ON){if(manual)toast('Bản web luôn là bản mới nhất');return}
   try{
@@ -2106,7 +2106,7 @@ function openSet(){
   $('#exOn').onchange=e=>{S.ex=e.target.checked;persistS()};
   $('#setModal').classList.add('show');
 }
-$('#verTxt').innerHTML='Phiên bản <b>'+APP_VER+'</b>';$('#updChk').onclick=async()=>{await chkUpd(true);if(updInfo){$('#setModal').classList.remove('show');home()}};$('#expBtn').onclick=exportData;$('#impBtn').onclick=()=>$('#impIn').click();
+$('#verTxt').innerHTML='Phiên bản <b>'+APP_VER+'</b>';$('#updChk').onclick=async()=>{const b=$('#updChk');b.textContent='⏳ Đang kiểm tra…';await chkUpd(true);b.textContent='🔄 Kiểm tra & cập nhật';if(updInfo)doUpd()};$('#expBtn').onclick=exportData;$('#impBtn').onclick=()=>$('#impIn').click();
 $('#impIn').onchange=e=>{const f=e.target.files[0];if(f)importData(f);e.target.value=''};
 $('#closeSet').onclick=()=>{$('#setModal').classList.remove('show');if(cur)lesson()};
 
