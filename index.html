@@ -513,6 +513,25 @@ body{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 .spark.dart{animation:dartOut .9s cubic-bezier(.2,.9,.25,1) both!important}
 @keyframes dartOut{0%{transform:translate(0,0) scale(1);opacity:1}40%{transform:translate(var(--dx),var(--dy)) scale(1.4) rotate(120deg);opacity:1}100%{transform:translate(0,0) scale(1) rotate(0);opacity:.9}}
 @media(prefers-reduced-motion:reduce){.spark,.spark.dart{animation:none!important}}
+
+.srchbar{display:flex;align-items:center;gap:8px;width:100%;margin:0 0 12px;padding:13px 16px;border-radius:16px;border:2px solid var(--p);background:var(--card);color:var(--mut);font:inherit;font-size:15px;text-align:left;cursor:pointer}
+.srchbar b{flex:1;font-weight:500}
+#srOv{position:fixed;inset:0;z-index:90;background:var(--bg,#fff);display:flex;flex-direction:column;max-width:640px;margin:0 auto}
+#srOv .srTop{display:flex;gap:6px;align-items:center;padding:12px 12px 8px;border-bottom:1px solid var(--line)}
+#srOv input{flex:1;min-width:0;font:inherit;font-size:17px;padding:12px 14px;border-radius:14px;border:2px solid var(--p);background:var(--card);color:inherit}
+#srOv .srB{min-width:46px;height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:20px;color:inherit;cursor:pointer}
+#srOv .srB.on{background:#e53935;color:#fff;border-color:#e53935}
+#srOv .srScope{padding:6px 14px;font-size:13px;color:var(--mut)}
+#srOv .srList{flex:1;overflow:auto;padding:4px 12px 30px}
+#srOv .srRow{display:flex;align-items:center;gap:8px;padding:12px;margin:6px 0;border-radius:14px;background:var(--card);border:1px solid var(--line);cursor:pointer}
+#srOv .srRow .t{flex:1;min-width:0}
+#srOv .srRow .t b{display:block;font-size:17px}
+#srOv .srRow .t span{display:block}
+#srOv .srRow .t small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+#srOv .srRow mark{background:#ffe08a;color:inherit;border-radius:3px}
+#srOv .srTag{font-size:11px;padding:2px 6px;border-radius:8px;background:var(--p-soft);color:var(--p);white-space:nowrap}
+.pair.flash{animation:srfl 1.6s ease 2}
+@keyframes srfl{50%{box-shadow:0 0 0 4px #ffb300}}
 </style></head><body>
 <div class="toast" id="toast"></div>
 <div id="app"></div>
@@ -598,7 +617,7 @@ body{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.0/tesseract.min.js"></script>
 <script>
-const APP_VER='v9 · 27.11.26';   // số phiên bản: scripts/bump-ver.py tự tăng khi build APK
+const APP_VER='v10 · 03.12.26';   // số phiên bản: scripts/bump-ver.py tự tăng khi build APK
 const LANGS={cs:['Tiếng Séc','cs-CZ','ces'],en:['Tiếng Anh','en-US','eng'],ja:['Tiếng Nhật','ja-JP','jpn'],de:['Tiếng Đức','de-DE','deu'],vi:['Tiếng Việt','vi-VN','vie']};
 const LFLAG={cs:'🇨🇿',en:'🇬🇧',ja:'🇯🇵',de:'🇩🇪'},LEARN=['cs','en','ja','de'];
 const lShort=k=>(LANGS[k]||LANGS.cs)[0].replace('Tiếng ','');
@@ -1156,12 +1175,12 @@ function groupView(){
   const list=langLessons().filter(l=>grpOf(l)===curGrp);
   if(!list.length){curGrp='';return home()}
   const {tot,kn}=grpStats(list);
-  $('#app').innerHTML=`<header><button class="back" id="gBack">${I.back} Quay lại</button><h1>${folderIcon(curGrp)} ${esc(curGrp)}</h1><p>${list.length} mục · ${kn}/${tot} từ · <button id="gRen" style="background:none;border:0;color:var(--p);font:inherit;font-weight:700;padding:0">✏️ Đổi tên thư mục</button></p></header><main style="padding-top:14px">${(()=>{const gp=lessons.find(l=>l.gramOnly&&l.group===curGrp),gn=gp?(gp.grammar||[]).length:0;const nw=list.reduce((s,l)=>s+l.items.length,0);return `<div class="card lesson star" id="allGrp" style="--h:150"><div class="em"><span>🔊</span></div><div><b>Nghe tất cả</b><small>${list.length} mục · ${nw} từ, đọc liền một mạch</small></div><span class="go">${I.chev}</span></div><div class="card lesson star" id="gramGrp" style="--h:200"><div class="em"><span>📝</span></div><div><b>Ngữ pháp chung</b><small>${gn?gn+' ghi chú':'Bấm để thêm ngữ pháp của cả bộ'}</small></div><span class="go">${I.chev}</span></div>`})()}${list.map(l=>{const k=l.items.filter(x=>x.known).length,n=l.items.length;
+  $('#app').innerHTML=`<header><button class="back" id="gBack">${I.back} Quay lại</button><h1>${folderIcon(curGrp)} ${esc(curGrp)}</h1><p>${list.length} mục · ${kn}/${tot} từ · <button id="gRen" style="background:none;border:0;color:var(--p);font:inherit;font-weight:700;padding:0">✏️ Đổi tên thư mục</button></p></header><main style="padding-top:14px">${srBar()}${(()=>{const gp=lessons.find(l=>l.gramOnly&&l.group===curGrp),gn=gp?(gp.grammar||[]).length:0;const nw=list.reduce((s,l)=>s+l.items.length,0);return `<div class="card lesson star" id="allGrp" style="--h:150"><div class="em"><span>🔊</span></div><div><b>Nghe tất cả</b><small>${list.length} mục · ${nw} từ, đọc liền một mạch</small></div><span class="go">${I.chev}</span></div><div class="card lesson star" id="gramGrp" style="--h:200"><div class="em"><span>📝</span></div><div><b>Ngữ pháp chung</b><small>${gn?gn+' ghi chú':'Bấm để thêm ngữ pháp của cả bộ'}</small></div><span class="go">${I.chev}</span></div>`})()}${list.map(l=>{const k=l.items.filter(x=>x.known).length,n=l.items.length;
     return `<div class="card lesson" data-i="${lessons.indexOf(l)}" style="--h:${HUES[Math.abs(l.id)%6]}"><div class="em"><span>${esc((partName(l).trim()[0]||'•').toUpperCase())}</span></div><div><b>${esc(partName(l))}</b><small>${n} từ · Đã thuộc ${k}</small><div class="prog"><i style="width:${n?k/n*100:0}%"></i></div></div><button class="x" data-m="${lessons.indexOf(l)}">${I.dots}</button></div>`}).join('')}<button class="btn" id="gPaste" style="width:100%;padding:13px 8px;margin-top:4px">📋 Dán từ vào thư mục (tự chia đề mục)</button><button class="btn sec" id="gNew" style="width:100%;padding:13px 8px;margin-top:8px">${I.plus} Thêm đề mục mới (trống)</button></main>${navHtml('home')}`;
   $('#gBack').onclick=()=>{curGrp='';home()};
   $('#allGrp').onclick=()=>{if(!makeGroupAll(curGrp).items.length)return toast('Thư mục này chưa có từ nào');cur=makeGroupAll(curGrp);mode='cards';filter='all';fc={i:0,flip:false,order:null};lesson()};
   $('#gramGrp').onclick=()=>{cur=groupGram(curGrp);mode='gram';fc={i:0,flip:false,order:null};lesson()};
-  $('#gRen').onclick=()=>renameGroup(curGrp);
+  $('#gRen').onclick=()=>renameGroup(curGrp);$('#srchBtn').onclick=()=>openSearch({grp:curGrp});
   $('#gPaste').onclick=()=>openAddFolder(curGrp);
   $('#gNew').onclick=async()=>{const v=cleanName(await dlg({title:'Thêm đề mục mới',msg:'Ví dụ: D. Ở nhà hàng. Sau đó vào đề mục, bấm "Thêm từ" để thêm từ.',input:'',ok:'Tạo'}));if(!v)return;
     const t=curGrp+' | '+v;if(lessons.some(l=>l.a===S.lang&&!l.gramOnly&&l.title===t))return toast('Đã có đề mục tên này');
@@ -1832,6 +1851,64 @@ function goStudy(){
  let l=lessons.find(x=>x.id===S.lastId&&x.a===S.lang&&x.b==='vi'&&!x.gramOnly)||langLessons()[0];
  if(!l)return toast('Chưa có bài nào. Bấm nút + để thêm bài, hoặc cập nhật từ Google Sheet');
  cur=l;mode='cards';fc={i:0,flip:false,order:null};lesson()}
+// ===== TÌM KIẾM (v10) =====
+const srNorm=s=>String(s||'').toLowerCase().replace(/đ/g,'d').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9ぁ-ゟ゠-ヿ一-鿿ß ]+/g,' ').replace(/\s+/g,' ').trim();
+function srLev(a,b){if(Math.abs(a.length-b.length)>2)return 9;const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function srScore(q,f){ // q, f đã chuẩn hoá
+  if(!f)return 0;if(f===q)return 100;if(f.startsWith(q))return 85;
+  const ws=f.split(' ');if(ws.some(w=>w===q))return 80;if(ws.some(w=>w.startsWith(q)))return 70;if(f.includes(q))return 55;
+  const qs=q.split(' ').filter(x=>x.length>=3);if(qs.length){let tot=0;
+    for(const x of qs){let b=9;for(const w of ws){if(w.length<2)continue;b=Math.min(b,srLev(x,w),srLev(x,w.slice(0,x.length))+0.5)}
+      if(b>(x.length<=4?1:2))return 0;tot+=b}
+    return Math.max(10,40-tot*8)}
+  return 0}
+function srPool(sc){ // [{x,l}]
+  const own=it=>lessons.find(l=>l.items&&l.items.includes(it));
+  if(sc&&sc.lesson){const L=sc.lesson;return L.items.map(x=>({x,l:L.virtual?(own(x)||L):L}))}
+  let ls=langLessons().filter(l=>!l.gramOnly);if(sc&&sc.grp)ls=ls.filter(l=>grpOf(l)===sc.grp);
+  return ls.flatMap(l=>l.items.map(x=>({x,l})))}
+function srFind(q,sc){q=srNorm(q);if(!q)return[];const out=[];
+  for(const o of srPool(sc)){const a=srScore(q,srNorm(o.x.w)),b=srScore(q,srNorm(o.x.m)),e=srScore(q,srNorm(o.x.ex))*0.5;const s=Math.max(a,b,e);if(s>0)out.push({...o,s,near:s<50,by:a>=b?'w':'m'})}
+  const seen=new Set();return out.sort((p,r)=>r.s-p.s||String(p.x.w).length-String(r.x.w).length).filter(o=>{const k=srNorm(o.x.w)+'|'+o.l.id;if(seen.has(k))return false;seen.add(k);return true}).slice(0,40)}
+function srHi(t,q){t=String(t||'');const nq=srNorm(q);if(!nq)return esc(t);
+  // tô đậm phần khớp (so trên bản không dấu, cùng độ dài ký tự gốc)
+  const base=[...t].map(c=>srNorm(c)||' ').join('');const i=base.indexOf(nq.replace(/ /g,' '));if(i<0)return esc(t);const ch=[...t];
+  return esc(ch.slice(0,i).join(''))+'<mark>'+esc(ch.slice(i,i+nq.length).join(''))+'</mark>'+esc(ch.slice(i+nq.length).join(''))}
+let srRec=null;
+function openSearch(sc){sc=sc||{};const old=$('#srOv');if(old)old.remove();stopPlay();
+  const scTxt=sc.lesson?'Tìm trong: '+esc(sc.lesson.all?sc.lesson.title:partName(sc.lesson)):sc.grp?'Tìm trong thư mục: '+esc(sc.grp):'Tìm trong tất cả bài '+LANGS[S.lang][0];
+  let vl=S.srL||'vi';
+  const d=document.createElement('div');d.id='srOv';
+  d.innerHTML=`<div class="srTop"><button class="srB" id="srX">✕</button><input id="srQ" type="search" placeholder="Gõ chữ ${esc(lShort(S.lang))} hoặc Việt…" autocomplete="off" enterkeyhint="search"><button class="srB" id="srL"></button><button class="srB" id="srM">🎤</button></div><div class="srScope">${scTxt}${sc.lesson||sc.grp?' · <a href="#" id="srAll" style="color:var(--p)">tìm mọi bài</a>':''}</div><div class="srList" id="srR"></div>`;
+  document.body.appendChild(d);
+  const inp=$('#srQ'),R=$('#srR'),lb=$('#srL');
+  const setL=()=>{lb.textContent=vl==='vi'?'🇻🇳':LFLAG[S.lang];lb.title=vl==='vi'?'Đang nghe tiếng Việt':'Đang nghe '+LANGS[S.lang][0]};setL();
+  let res=[];
+  const draw=()=>{const q=inp.value;res=srFind(q,sc);
+    if(!srNorm(q)){R.innerHTML=`<p class="hint" style="padding:16px 4px">Gõ 1–2 chữ là hiện gợi ý ngay. Gõ không dấu cũng được (vd <b>cam on</b>, <b>dekuji</b>).<br><br>Bấm 🎤 để nói. Nút cờ bên cạnh để chọn nói tiếng Việt hay ${esc(LANGS[S.lang][0])}.</p>`;return}
+    if(!res.length){R.innerHTML=`<p class="hint" style="padding:16px 4px">Không thấy từ nào giống "<b>${esc(q)}</b>".${sc.lesson||sc.grp?' Thử bấm "tìm mọi bài" ở trên.':''}</p>`;return}
+    R.innerHTML=`<div class="srScope" style="padding:2px 2px 4px">${res.length>=40?'40+':res.length} kết quả — bấm vào từ đúng để mở</div>`+res.map((o,k)=>`<div class="srRow" data-r="${k}"><div class="t"><b>${srHi(o.x.w,q)}</b><span>${srHi(o.x.m,q)}</span><small>${esc(grpOf(o.l)?grpOf(o.l)+' › '+partName(o.l):o.l.title)}</small></div>${o.near?'<span class="srTag">gần giống</span>':''}<button class="srB" data-p="${k}">🔊</button></div>`).join('')};
+  inp.oninput=draw;draw();setTimeout(()=>inp.focus(),60);
+  const close=()=>{if(srRec)try{srRec.abort()}catch{}srRec=null;d.remove()};
+  $('#srX').onclick=close;
+  const all=$('#srAll');if(all)all.onclick=e=>{e.preventDefault();const q=inp.value;openSearch({});$('#srQ').value=q;$('#srQ').oninput()};
+  lb.onclick=()=>{vl=vl==='vi'?S.lang:'vi';S.srL=vl;try{persistS()}catch{}setL();toast(lb.title)};
+  R.onclick=ev=>{const p=ev.target.closest('[data-p]');if(p){ev.stopPropagation();const o=res[+p.dataset.p];stopPlay();const tk=++token;sayItem(o.x,o.l,tk,false);return}
+    const r=ev.target.closest('[data-r]');if(!r)return;const o=res[+r.dataset.r];close();
+    if(sc.lesson&&sc.lesson.items.includes(o.x))cur=sc.lesson;else{cur=o.l;curGrp=grpOf(o.l)||''}
+    mode='cards';filter='all';sel=null;fc={i:0,flip:false,order:null};lesson();
+    setTimeout(()=>{const k=view().indexOf(o.x);if(k<0)return;mark(k);const e=document.querySelectorAll('.pair')[k];if(e){e.classList.add('flash');setTimeout(()=>e.classList.remove('flash'),3400)}},80)};
+  $('#srM').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;const mb=$('#srM');
+    if(!SR){dlg({title:'Máy này chưa nghe giọng nói trong app',msg:'Cách nhanh: bấm vào ô tìm, rồi bấm biểu tượng 🎤 trên BÀN PHÍM (Gboard) và nói. Chữ hiện ra là app gợi ý ngay.\n\n(Nút 🎤 này chạy trên bản web: Chrome hoặc Safari.)',ok:'Đã hiểu'});inp.focus();return}
+    if(srRec){try{srRec.stop()}catch{}return}
+    const r=new SR();srRec=r;r.lang=vl==='vi'?'vi-VN':LANGS[S.lang][1];r.interimResults=true;r.maxAlternatives=3;
+    mb.classList.add('on');mb.textContent='⏹';toast('Đang nghe… nói một từ');
+    r.onresult=e=>{const x=e.results[e.results.length-1];inp.value=x[0].transcript.trim();draw()};
+    r.onerror=e=>{toast(e.error==='not-allowed'?'Chưa cho phép dùng micro':e.error==='no-speech'?'Không nghe thấy gì, thử lại nhé':'Lỗi nghe: '+e.error)};
+    r.onend=()=>{srRec=null;mb.classList.remove('on');mb.textContent='🎤'};
+    try{r.start()}catch(e){srRec=null;mb.classList.remove('on');mb.textContent='🎤';toast('Không bật được micro')}};
+}
+const srBar=()=>`<button class="srchbar" id="srchBtn">🔍 <b>Tìm từ ${esc(lShort(S.lang))} hoặc Việt…</b>🎤</button>`;
 function home(){
   if(curGrp){if(langLessons().some(l=>grpOf(l)===curGrp))return groupView();curGrp=''}
   screen='home';stopPlay();cur=null;sel=null;filter='all';
@@ -1843,7 +1920,7 @@ function home(){
   <div class="tgrid"><div class="acol">${heroHtml()}<button class="chg" id="chg">Đổi bạn</button></div><div class="bcol"><div class="bubble"><small>${greeting()}!</small><b>${esc(S.name||'Robert')}</b><span>${m==='s'?'Học cùng mình nhé!':'Hôm nay học gì nào?'}</span></div><button class="cta" id="goBtn">${I.play} Bắt đầu học ngay</button></div></div></div>
   <main><div class="rowtools"><button class="pillprog" id="goStats">${I.bolt}<span>Tiến độ: ${st.kn}/${st.tot} từ</span></button><button class="pillprog" id="goProf">👤 ${esc(S.name||'Chọn người học')}</button></div>
   <div class="langrow">${LEARN.map(k=>{const n=lessons.filter(l=>l.a===k&&!l.gramOnly&&!isSample(l)).reduce((a,l)=>a+l.items.length,0);return `<button class="chip lch ${S.lang===k?'on':''}" data-lg="${k}">${LFLAG[k]} ${lShort(k)}${n?` <small>${n}</small>`:''}</button>`}).join('')}</div>
-  <button class="spacebtn" id="spaceBtn">${SPACE==='con'?'👨 Về góc người lớn':'🧒 Sang góc của con'}</button>
+  ${srBar()}<button class="spacebtn" id="spaceBtn">${SPACE==='con'?'👨 Về góc người lớn':'🧒 Sang góc của con'}</button>
   ${dueN?`<div class="card lesson star" id="dueCard" style="--h:15"><div class="em"><span>${I.reset}</span></div><div><b>Cần ôn hôm nay</b><small>${dueN} từ đến hạn ôn lại</small></div><span class="go">${I.chev}</span></div>`:''}
   ${star.items.length?`<div class="card lesson star" id="starCard" style="--h:45"><div class="em"><span>${I.star}</span><img class="lic" src="img/fairy-star.png" alt="" onload="this.parentNode.classList.add('hasimg')" onerror="this.remove()"></div><div><b>Sổ ôn riêng</b><small>${star.items.length?`${star.items.length} từ cần ôn lại · Đã thuộc ${sk}`:'Vào bài, bấm "Chọn" để thêm từ chưa thuộc'}</small>${star.items.length?`<div class="prog"><i style="width:${sk/star.items.length*100}%"></i></div>`:''}</div><span class="go">${I.chev}</span></div>`:''}
   ${list.length?homeCards(list,card):`<div class="empty2"><div class="big2"><div class="av3d m-${m}">${charSvg(S.char)}</div></div>Chưa có bài ${LANGS[S.lang][0]} nào.<br>Bấm nút + để thêm bài đầu tiên nhé!</div>`}
@@ -1853,7 +1930,7 @@ function home(){
   $('#goBtn').onclick=goStudy;$('#goProf').onclick=()=>openProfiles(false);{const dc=$('#dueCard');if(dc)dc.onclick=()=>{cur=makeDue();mode='fc';filter='all';fc={i:0,flip:false,order:null,say:true};lesson()}}
 $('#goStats').onclick=()=>go('stats');
   document.querySelectorAll('[data-lg]').forEach(b=>b.onclick=()=>{if(S.lang===b.dataset.lg)return;S.lang=b.dataset.lg;curGrp='';persistS();home();toast('Đang học '+LANGS[S.lang][0])});
-  $('#spaceBtn').onclick=switchSpace;
+  $('#spaceBtn').onclick=switchSpace;$('#srchBtn').onclick=()=>openSearch();
   $('#hero').onclick=()=>{mood('h',1800);burst();dartAll()};
   $('#chg').onclick=e=>{e.stopPropagation();pickChar()};
   bindNav();
@@ -1908,7 +1985,7 @@ function lesson(){screen='lesson';S.last=Date.now();{const t=dstr(new Date());S.
       ${L.virtual&&!L.all?`<button class="btn sec" id="sUnstar">${I.star} Bỏ khỏi Sổ ôn</button>`:`<button class="btn" id="sStar">${I.star} Thêm vào Sổ ôn</button>`}
       <button class="btn okc" id="sKnown">${I.check} Đã thuộc</button><button class="btn sec" id="sTodo">${I.reset} Chưa thuộc</button><button class="btn sec" id="sDone">Xong</button></div></div>`
       :`<div class="player"><div class="prow"><button class="btn play" id="playBtn">${I.play}</button><div class="pgrow">${rateBlock()}</div></div><button class="how" id="howBtn">${I.gear} Cách đọc <span>${howSum()}</span> ›</button></div>`;
-    $('#app').innerHTML=head+`<main style="padding-bottom:${sel?150:215}px">${modes}${chips}${cardsHtml}</main>`+bottom;
+    $('#app').innerHTML=head+`<main style="padding-bottom:${sel?150:215}px">${modes}${sel?'':srBar()}${chips}${cardsHtml}</main>`+bottom;
     if(sel){
       const act=f=>{if(!sel.size){toast('Hãy chạm vào thẻ để chọn từ trước nhé');return 0}sel.forEach(f);persist();const n=sel.size;sel=null;lesson();return n};
       document.querySelectorAll('.pair').forEach((p,k)=>p.onclick=()=>{const it=list[k];sel.has(it)?sel.delete(it):sel.add(it);lesson()});
@@ -1921,7 +1998,7 @@ function lesson(){screen='lesson';S.last=Date.now();{const t=dstr(new Date());S.
     }else{
       $('#rate').oninput=e=>setRate(+e.target.value,false);$('#rate').onchange=e=>setRate(+e.target.value,true);
       $('#playBtn').onclick=()=>isOn()?stopPlay():playFrom(Math.max(idx,0));
-      $('#howBtn').onclick=openHow;
+      $('#howBtn').onclick=openHow;{const L0=cur;$('#srchBtn').onclick=()=>openSearch({lesson:L0})}
       document.querySelectorAll('.pair .hid').forEach(e=>e.onclick=ev=>{ev.stopPropagation();e.classList.remove('hid')});
       document.querySelectorAll('.pair .sp').forEach(b=>b.onclick=e=>{e.stopPropagation();speakOne(+b.dataset.k)});
       document.querySelectorAll('.pair .ed').forEach(b=>b.onclick=e=>{e.stopPropagation();openEdit(list[+b.dataset.e])});
