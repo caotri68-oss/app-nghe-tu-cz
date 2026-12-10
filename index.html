@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi"><head>
 <script>/* cập nhật nóng v12: nếu đã tải bản mới về máy thì chạy bản đó thay cho bản trong APK */
-window.__BV=15;
+window.__BV=16;
 (function(){if(window.__HOT)return;try{var u=localStorage.getItem('upd_html'),v=+localStorage.getItem('upd_v')||0;
 if(!u)return;if(v<=window.__BV){localStorage.removeItem('upd_html');localStorage.removeItem('upd_v');localStorage.removeItem('upd_try');return}
 var t=+localStorage.getItem('upd_try')||0;
@@ -576,6 +576,7 @@ body{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
   <input type="file" id="impIn" accept=".json,application/json" hidden>
   <p class="hint" id="verTxt" style="text-align:center;margin:12px 0 0"></p>
   <button class="btn sec" id="updChk" style="width:100%;margin-top:8px">🔄 Kiểm tra & cập nhật</button>
+  <button class="btn sec" id="trSet" style="width:100%;margin-top:8px">🗑 Thùng rác</button>
   <button class="btn grow" style="width:100%;margin-top:10px" id="closeSet">Xong</button>
 </div></div>
 
@@ -626,7 +627,7 @@ body{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.0/tesseract.min.js"></script>
 <script>
-const APP_VER='v15 · 11.12.26';   // số phiên bản: scripts/bump-ver.py tự tăng khi build APK
+const APP_VER='v16 · 11.12.26';   // số phiên bản: scripts/bump-ver.py tự tăng khi build APK
 const LANGS={cs:['Tiếng Séc','cs-CZ','ces'],en:['Tiếng Anh','en-US','eng'],ja:['Tiếng Nhật','ja-JP','jpn'],de:['Tiếng Đức','de-DE','deu'],vi:['Tiếng Việt','vi-VN','vie']};
 const LFLAG={cs:'🇨🇿',en:'🇬🇧',ja:'🇯🇵',de:'🇩🇪'},LEARN=['cs','en','ja','de'];
 const lShort=k=>(LANGS[k]||LANGS.cs)[0].replace('Tiếng ','');
@@ -1185,10 +1186,11 @@ async function renameGroup(g){
 function groupMenu(g){
   const ls=lessons.filter(l=>grpOf(l)===g&&!l.gramOnly),n=ls.reduce((a,l)=>a+l.items.length,0);
   menu(isB3(g)?g.slice(B3.length):g,[{ic:'pencil',t:isB3(g)?'Đổi tên bài':'Đổi tên thư mục',fn:()=>renameGroup(g)},{ic:'book',t:'📤 Xuất bài ra chữ (chép + file .txt)',fn:()=>exportTxt(g)},{ic:'trash',t:'Xoá cả bộ này',danger:true,fn:async()=>{
-    if(!await dlg({title:'Xoá cả bộ "'+g+'"?',msg:ls.length+' phần, '+n+' từ, ngữ pháp'+(isB3(g)?' và hội thoại':' chung')+' của bộ sẽ bị xoá khỏi máy và Google Sheet. Không thể hoàn tác.',ok:'Xoá cả bộ',danger:true}))return;
+    if(!await dlg({title:'Xoá cả bộ "'+g+'"?',msg:ls.length+' phần, '+n+' từ, ngữ pháp'+(isB3(g)?' và hội thoại':' chung')+' của bộ sẽ chuyển vào thùng rác (giữ 20 ngày). Trên Google Sheet sẽ bị xoá cho tới khi bạn khôi phục.',ok:'Chuyển vào thùng rác',danger:true}))return;
+    {const gone=lessons.filter(l=>(grpOf(l)===g&&!l.gramOnly)||(l.gramOnly&&l.group===g));toTrash('group',g.replace(/^📘\s*/,''),(isB3(g)?'Bài 📘':'Thư mục')+' · '+gone.reduce((a,l)=>a+l.items.length,0)+' từ',{group:g,lessons:gone})}
     lessons=lessons.filter(l=>!(grpOf(l)===g||(l.gramOnly&&l.group===g)));
     if(curGrp===g)curGrp='';
-    persist();toast('Đã xoá bộ "'+g+'"');home()}}]);
+    persist();toast('Đã chuyển "'+g+'" vào thùng rác');home()}}]);
 }
 function groupView(){
   screen='home';stopPlay();cur=null;sel=null;filter='all';
@@ -1349,6 +1351,50 @@ async function playAudio(start){
   setMeta(start);
 }
 
+// ---------- Thùng rác (trong máy, tự huỷ sau 20 ngày) ----------
+const TRASH_DAYS=20,TRK='trash';
+let trash=load(TRK,[]);
+function trashPurge(){const lim=Date.now()-TRASH_DAYS*864e5,n=trash.length;trash=trash.filter(x=>x.at>lim);if(trash.length!==n)save(TRK,trash);return n-trash.length}
+trashPurge();
+function toTrash(kind,label,where,data){trash.unshift({id:Date.now()+'-'+Math.random().toString(36).slice(2,6),at:Date.now(),kind,label:String(label||'').slice(0,80),where:String(where||'').slice(0,80),data:JSON.parse(JSON.stringify(data))});save(TRK,trash)}
+const grNames=l=>l.gramOnly?(l.talk?'Hội thoại':'Ngữ pháp')+' · '+String(l.group||'').replace(/^📘\s*/,''):String(l.title||'');
+// gom các mục ngữ pháp đã xoá thành 1 dòng rác
+function trashGram(L,items){if(!items.length)return;
+  const bt=items.filter(isBT).length,kind=L.talk?'Hội thoại':(bt===items.length?'Bài tập':'Ngữ pháp');
+  toTrash('gram',(items.length>1?items.length+' mục: ':'')+gCleanT(items[0].title||'Ghi chú'),(L.gramOnly?String(L.group||'').replace(/^📘\s*/,''):String(L.title||'')),{kl:kind,lid:L.id,title:L.title,group:L.group,gramOnly:!!L.gramOnly,talk:!!L.talk,a:L.a,b:L.b,items})}
+function trashWhen(t){const d=Math.floor((Date.now()-t)/864e5),h=Math.floor((Date.now()-t)/36e5),m=Math.floor((Date.now()-t)/6e4);return d>=1?d+' ngày trước':h>=1?h+' giờ trước':(m<1?'vừa xong':m+' phút trước')}
+function trashRestore(id){
+  const k=trash.findIndex(x=>x.id===id);if(k<0)return;const e=trash[k],d=e.data;let msg='Đã khôi phục';
+  if(e.kind==='lesson'){let l=d;if(lessons.some(x=>x.id===l.id||(x.title===l.title&&x.a===l.a&&!x.gramOnly))){const t=lessons.find(x=>x.title===l.title&&x.a===l.a&&!x.gramOnly);
+      if(t){const have=new Set(t.items.map(x=>String(x.w||'').trim().toLowerCase()));(l.items||[]).forEach(x=>{const w=String(x.w||'').trim().toLowerCase();if(w&&!have.has(w)){have.add(w);t.items.push(x)}});if(l.grammar&&l.grammar.length&&!(t.grammar||[]).length)t.grammar=l.grammar;msg='Đã gộp lại vào bài cùng tên'}
+      else l.id=Date.now()}
+    if(!lessons.some(x=>x.id===l.id))lessons.unshift(l)}
+  else if(e.kind==='group'){let n=0;d.lessons.forEach(l=>{const same=lessons.find(x=>x.id===l.id||(x.title===l.title&&x.a===l.a&&!!x.gramOnly===!!l.gramOnly&&x.talk===l.talk&&(!l.gramOnly||x.group===l.group)));
+      if(same){const have=new Set(same.items.map(x=>String(x.w||'').trim().toLowerCase()));(l.items||[]).forEach(x=>{const w=String(x.w||'').trim().toLowerCase();if(w&&!have.has(w)){have.add(w);same.items.push(x)}});if(l.grammar&&l.grammar.length&&!(same.grammar||[]).length)same.grammar=l.grammar}
+      else{lessons.unshift(l);n++}});msg='Đã khôi phục bài "'+String(d.group).replace(/^📘\s*/,'')+'"'}
+  else if(e.kind==='word'){let L=lessons.find(x=>x.id===d.lid&&!x.gramOnly)||lessons.find(x=>x.title===d.title&&x.a===d.a&&!x.gramOnly);
+    if(!L){L={id:d.lid||Date.now(),title:d.title,a:d.a,b:d.b||'vi',items:[]};lessons.unshift(L);msg='Đã tạo lại bài "'+d.title+'" và khôi phục từ'}
+    const have=new Set(L.items.map(x=>String(x.w||'').trim().toLowerCase()));
+    d.items.forEach(x=>{const w=String(x.w||'').trim().toLowerCase();if(w&&!have.has(w)){have.add(w);L.items.push(x)}})}
+  else if(e.kind==='gram'){let L=lessons.find(x=>x.id===d.lid)||lessons.find(x=>!!x.gramOnly===d.gramOnly&&!!x.talk===d.talk&&(d.gramOnly?x.group===d.group:x.title===d.title&&x.a===d.a));
+    if(!L){L={id:d.lid||Date.now(),title:d.title,group:d.group,gramOnly:d.gramOnly,talk:d.talk||undefined,a:d.a,b:d.b||'vi',items:[],grammar:[]};if(!d.gramOnly)L.items=[];lessons.push(L);msg='Đã tạo lại chỗ chứa và khôi phục'}
+    L.grammar=(L.grammar||[]).concat(d.items)}
+  trash.splice(k,1);save(TRK,trash);persist();toast(msg);return true}
+function trashView(){
+  screen='trash';stopPlay();trashPurge();
+  const kinds={lesson:'📘 Bài',group:'📁 Thư mục/bài',word:'🔤 Từ',gram:'📝'};
+  $('#app').innerHTML=`<header><button class="back" id="trBk">${I.back} Quay lại</button><h1>🗑 Thùng rác</h1><p>${trash.length?trash.length+' mục · xoá sau '+TRASH_DAYS+' ngày · mới xoá nằm trên cùng':'Trống'}</p></header><main style="padding-top:14px">
+  ${trash.length?trash.map(x=>{const left=Math.max(0,TRASH_DAYS-Math.floor((Date.now()-x.at)/864e5));
+    return `<div class="card" style="margin-bottom:10px"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1;min-width:0"><b>${esc(x.kind==='gram'?'📝 '+(x.data.kl||'Ngữ pháp'):kinds[x.kind])} · ${esc(x.label)}</b><div class="hint" style="margin:3px 0 0;font-size:12.5px">${x.where?esc(x.where)+' · ':''}xoá ${trashWhen(x.at)} · còn ${left} ngày</div></div></div>
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" data-tr="${x.id}" style="flex:1;padding:10px 6px">↩ Khôi phục</button><button class="btn sec" data-td="${x.id}" style="flex:1;padding:10px 6px;color:#c0392b">Xoá hẳn</button></div></div>`}).join('')
+    :`<div class="empty"><span class="kao">(・・ ) ?</span>Thùng rác đang trống.<br>Thứ bạn xoá sẽ nằm ở đây ${TRASH_DAYS} ngày để lấy lại.</div>`}
+  ${trash.length?`<button class="btn sec" id="trAll" style="width:100%;padding:13px 8px;margin-top:6px;color:#c0392b">Dọn sạch thùng rác</button>`:''}</main>${navHtml('home')}`;
+  $('#trBk').onclick=home;bindNav();
+  document.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>{trashRestore(b.dataset.tr);trashView()});
+  document.querySelectorAll('[data-td]').forEach(b=>b.onclick=async()=>{const e=trash.find(x=>x.id===b.dataset.td);
+    if(!await dlg({title:'Xoá hẳn mục này?',msg:(e?e.label:'')+' sẽ mất vĩnh viễn, không lấy lại được.',ok:'Xoá hẳn',danger:true}))return;
+    trash=trash.filter(x=>x.id!==b.dataset.td);save(TRK,trash);trashView();toast('Đã xoá hẳn')});
+  if($('#trAll'))$('#trAll').onclick=async()=>{if(!await dlg({title:'Dọn sạch thùng rác?',msg:trash.length+' mục sẽ mất vĩnh viễn, không lấy lại được.',ok:'Dọn sạch',danger:true}))return;trash=[];save(TRK,trash);trashView();toast('Đã dọn sạch')}}
 // ---------- Xuất 1 bài ra chữ (đúng định dạng dán, để sửa rồi dán lại) ----------
 function exportTxt(g,L0){
   const out=[],voc=g?lessons.filter(l=>l.a===S.lang&&!l.gramOnly&&grpOf(l)===g):[L0];
@@ -1681,16 +1727,16 @@ function lessonExtra(head,modes,L){
     L.grammar.splice(k,1,...parts);persist();lesson();toast('Đã tách thành '+parts.length+' mục')});
   if(isG){
     part('data-gd',async k=>{if(!await dlg({title:TK?'Xoá đoạn hội thoại này?':'Xoá điểm ngữ pháp này?',msg:gCleanT(L.grammar[k].title)||'Ghi chú',ok:'Xoá',danger:true}))return;
-      L.grammar.splice(k,1);persist();lesson();toast('Đã xoá')});
+      trashGram(L,[L.grammar[k]]);L.grammar.splice(k,1);persist();lesson();toast('Đã chuyển vào thùng rác')});
     const on=(id,fn)=>{const e=$(id);if(e)e.onclick=fn};
     on('#gSel',()=>{gSel=new Set();lesson()});
     on('#gSC',()=>{gSel=null;lesson()});
     on('#gSA',()=>{const n=B.order.length;gSel=gSel.size===n?new Set():new Set(B.order);lesson()});
     on('#gSD',async()=>{if(!gSel.size)return toast('Chạm vào các mục muốn xoá trước nhé');
-      if(!await dlg({title:'Xoá '+gSel.size+' mục '+WX+'?',msg:'Không khôi phục được.',ok:'Xoá',danger:true}))return;
-      const n=gSel.size;L.grammar=L.grammar.filter((_,i)=>!gSel.has(i));gSel=null;persist();lesson();toast('Đã xoá '+n+' mục')});
-    on('#gWipe',async()=>{if(!await dlg({title:'Xoá TOÀN BỘ '+WX+'?',msg:list.length+' mục trong "'+L.title+'" sẽ bị xoá, không khôi phục được.',ok:'Xoá hết',danger:true}))return;
-      L.grammar=PT?L.grammar.filter(p=>(PT==='ex')!==isBT(p)):[];gSel=null;persist();lesson();toast('Đã xoá toàn bộ '+WX)})}
+      if(!await dlg({title:'Xoá '+gSel.size+' mục '+WX+'?',msg:'Các mục sẽ chuyển vào thùng rác (giữ 20 ngày).',ok:'Xoá',danger:true}))return;
+      const n=gSel.size;trashGram(L,L.grammar.filter((_,i)=>gSel.has(i)));L.grammar=L.grammar.filter((_,i)=>!gSel.has(i));gSel=null;persist();lesson();toast('Đã chuyển '+n+' mục vào thùng rác')});
+    on('#gWipe',async()=>{if(!await dlg({title:'Xoá TOÀN BỘ '+WX+'?',msg:list.length+' mục trong "'+L.title+'" sẽ chuyển vào thùng rác (giữ 20 ngày).',ok:'Xoá hết',danger:true}))return;
+      trashGram(L,PT?L.grammar.filter(p=>(PT==='ex')===isBT(p)):L.grammar.slice());L.grammar=PT?L.grammar.filter(p=>(PT==='ex')!==isBT(p)):[];gSel=null;persist();lesson();toast('Đã chuyển '+WX+' vào thùng rác')})}
   if(isG){const cards=[...document.querySelectorAll('.gp')],allBtn=$('#gAll');
     const upd=()=>{if(allBtn)allBtn.textContent=cards.every(c=>!c.classList.contains('col'))?'Thu hết':'Mở hết'};
     cards.forEach(c=>c.onclick=ev=>{if(ev.target.closest('button'))return;const k=c.dataset.gk;
@@ -1785,7 +1831,7 @@ $('#gSave').onclick=()=>{
 $('#gDel').onclick=async()=>{
   $('#gramModal').classList.remove('show');
   if(!await dlg({title:cur.talk?'Xoá đoạn hội thoại này?':'Xoá điểm ngữ pháp này?',msg:cur.grammar[gIdx].title,ok:'Xoá',danger:true}))return;
-  cur.grammar.splice(gIdx,1);persist();lesson();
+  trashGram(cur,[cur.grammar[gIdx]]);cur.grammar.splice(gIdx,1);persist();lesson();toast('Đã chuyển vào thùng rác')
 };
 // ----- Soạn câu chuyện -----
 function openStory(i){
@@ -1864,7 +1910,7 @@ function lessonMenu(l){
     {ic:'pin',t:'Đưa lên đầu danh sách',fn:()=>{lessons.splice(lessons.indexOf(l),1);lessons.unshift(l);persist();home()}},
     {ic:'star',t:'Thêm cả bài vào Sổ ôn riêng',fn:()=>{l.items.forEach(x=>x.star=true);persist();home();toast('Đã thêm vào Sổ ôn')}},
     {ic:'reset',t:'Học lại từ đầu (bỏ đánh dấu đã thuộc)',fn:async()=>{if(await dlg({title:'Học lại từ đầu?',msg:'Tất cả từ trong bài sẽ chuyển về "chưa thuộc".',ok:'Đồng ý'})){l.items.forEach(x=>x.known=false);persist();home()}}},
-    {ic:'trash',t:'Xoá bài',danger:true,fn:async()=>{if(await dlg({title:'Xoá bài "'+l.title+'"?',msg:'Bài và các từ trong bài sẽ bị xoá, kể cả trong Sổ ôn riêng.',ok:'Xoá',danger:true})){lessons.splice(lessons.indexOf(l),1);persist();home();toast('Đã xoá bài')}}},
+    {ic:'trash',t:'Xoá bài',danger:true,fn:async()=>{if(await dlg({title:'Xoá bài "'+l.title+'"?',msg:'Bài và các từ trong bài sẽ chuyển vào thùng rác (giữ 20 ngày).',ok:'Chuyển vào thùng rác',danger:true})){toTrash('lesson',partName(l),(grpOf(l)?grpOf(l)+' · ':'')+l.items.length+' từ',l);lessons.splice(lessons.indexOf(l),1);persist();home();toast('Đã chuyển vào thùng rác')}}},
   ]);
 }
 
@@ -2016,9 +2062,9 @@ function home(){
   ${dueN?`<div class="card lesson star" id="dueCard" style="--h:15"><div class="em"><span>${I.reset}</span></div><div><b>Cần ôn hôm nay</b><small>${dueN} từ đến hạn ôn lại</small></div><span class="go">${I.chev}</span></div>`:''}
   ${star.items.length?`<div class="card lesson star" id="starCard" style="--h:45"><div class="em"><span>${I.star}</span><img class="lic" src="img/fairy-star.png" alt="" onload="this.parentNode.classList.add('hasimg')" onerror="this.remove()"></div><div><b>Sổ ôn riêng</b><small>${star.items.length?`${star.items.length} từ cần ôn lại · Đã thuộc ${sk}`:'Vào bài, bấm "Chọn" để thêm từ chưa thuộc'}</small>${star.items.length?`<div class="prog"><i style="width:${sk/star.items.length*100}%"></i></div>`:''}</div><span class="go">${I.chev}</span></div>`:''}
   ${list.length?homeCards(list,card):`<div class="empty2"><div class="big2"><div class="av3d m-${m}">${charSvg(S.char)}</div></div>Chưa có bài ${LANGS[S.lang][0]} nào.<br>Bấm nút + để thêm bài đầu tiên nhé!</div>`}
-  <div style="display:flex;gap:8px;margin-bottom:4px"><button class="btn sec grow" id="upBtn" style="padding:12px 6px">⬆ Đưa lên Sheet</button><button class="btn sec grow" id="downBtn" style="padding:12px 6px">⬇ Tải về từ Sheet</button></div><p class="hint" id="syncSt" style="text-align:center;margin:0 0 10px;font-size:12px">${stText()}</p><p class="hint" style="text-align:center;margin:6px 0 0">Phiên bản <b>${APP_VER}</b></p>${pendTxt()}</main>
+  <div style="display:flex;gap:8px;margin-bottom:4px"><button class="btn sec grow" id="upBtn" style="padding:12px 6px">⬆ Đưa lên Sheet</button><button class="btn sec grow" id="downBtn" style="padding:12px 6px">⬇ Tải về từ Sheet</button></div><p class="hint" id="syncSt" style="text-align:center;margin:0 0 10px;font-size:12px">${stText()}</p><p class="hint" style="text-align:center;margin:6px 0 0">Phiên bản <b>${APP_VER}</b></p><button class="chip" id="trBtn" style="display:block;margin:8px auto 0">🗑 Thùng rác${trash.length?' ('+trash.length+')':''}</button>${pendTxt()}</main>
   <button class="btn fab" id="fabAdd">${I.plus}</button>${navHtml('home')}`;
-    $('#fabAdd').onclick=openNew;$('#openSet').onclick=openSet;$('#upBtn').onclick=doUp;$('#downBtn').onclick=doDown;
+    $('#fabAdd').onclick=openNew;$('#trBtn').onclick=trashView;$('#openSet').onclick=openSet;$('#upBtn').onclick=doUp;$('#downBtn').onclick=doDown;
   $('#goBtn').onclick=goStudy;$('#goProf').onclick=()=>openProfiles(false);{const dc=$('#dueCard');if(dc)dc.onclick=()=>{cur=makeDue();mode='fc';filter='all';fc={i:0,flip:false,order:null,say:true};lesson()}}
 $('#goStats').onclick=()=>go('stats');
   document.querySelectorAll('[data-lg]').forEach(b=>b.onclick=()=>{if(S.lang===b.dataset.lg)return;S.lang=b.dataset.lg;curGrp='';persistS();home();toast('Đang học '+LANGS[S.lang][0])});
@@ -2149,7 +2195,7 @@ $('#eSave').onclick=()=>{
 $('#eDel').onclick=async()=>{
   $('#editModal').classList.remove('show');
   if(!await dlg({title:'Xoá từ "'+editIt.w+'"?',msg:cur.virtual?'Từ sẽ bị xoá khỏi bài gốc. Nếu chỉ muốn bỏ khỏi Sổ ôn, hãy dùng nút "Bỏ khỏi Sổ ôn".':'',ok:'Xoá',danger:true}))return;
-  const o=owner(editIt);if(o)o.items.splice(o.items.indexOf(editIt),1);persist();lesson();
+  const o=owner(editIt);if(o){toTrash('word',editIt.w+' — '+(editIt.m||''),partName(o),{lid:o.id,title:o.title,a:o.a,b:o.b,items:[editIt]});o.items.splice(o.items.indexOf(editIt),1)}persist();lesson();toast('Đã chuyển vào thùng rác');
 };
 
 // ---------- Settings ----------
@@ -2169,7 +2215,7 @@ function openSet(){
 }
 $('#verTxt').innerHTML='Phiên bản <b>'+APP_VER+'</b>';$('#updChk').onclick=async()=>{const b=$('#updChk');b.textContent='⏳ Đang kiểm tra…';await chkUpd(true);b.textContent='🔄 Kiểm tra & cập nhật';if(updInfo)doUpd()};$('#expBtn').onclick=exportData;$('#impBtn').onclick=()=>$('#impIn').click();
 $('#impIn').onchange=e=>{const f=e.target.files[0];if(f)importData(f);e.target.value=''};
-$('#closeSet').onclick=()=>{$('#setModal').classList.remove('show');if(cur)lesson()};
+$('#trSet').onclick=()=>{$('#setModal').classList.remove('show');trashView()};$('#closeSet').onclick=()=>{$('#setModal').classList.remove('show');if(cur)lesson()};
 
 // ---------- Add lesson ----------
 let srcTab='text';
