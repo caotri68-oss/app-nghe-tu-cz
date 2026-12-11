@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi"><head>
 <script>/* cập nhật nóng v12: nếu đã tải bản mới về máy thì chạy bản đó thay cho bản trong APK */
-window.__BV=17;
+window.__BV=18;
 (function(){if(window.__HOT)return;try{var u=localStorage.getItem('upd_html'),v=+localStorage.getItem('upd_v')||0;
 if(!u)return;if(v<=window.__BV){localStorage.removeItem('upd_html');localStorage.removeItem('upd_v');localStorage.removeItem('upd_try');return}
 var t=+localStorage.getItem('upd_try')||0;
@@ -597,8 +597,8 @@ body{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 </div></div>
 
 <div class="modal" id="drModal"><div class="sheet">
-  <h2 style="margin:0 0 10px" id="drTitle">🗣 Bộ luyện nói</h2>
-  <input type="text" id="drT" placeholder="Tên bộ (vd: Động từ být)">
+  <h2 style="margin:0 0 10px" id="drTitle">🗣 Mục luyện</h2>
+  <input type="text" id="drT" placeholder="Tên mục (vd: Động từ být)">
   <textarea id="drB" style="min-height:260px" placeholder="Mỗi dòng: gợi ý | đáp án&#10;tôi là | Já jsem&#10;bạn là | Ty jsi&#10;anh ấy là | On je"></textarea>
   <p class="hint" style="margin:6px 0">Gợi ý đọc bằng tiếng Việt, đáp án đọc bằng ngôn ngữ đang học.</p>
   <div style="display:flex;gap:8px"><button class="btn sec" id="drDel"><span data-ic="trash"></span></button><button class="btn sec grow" id="drCancel">Huỷ</button><button class="btn grow" id="drSave">Lưu</button></div>
@@ -635,7 +635,7 @@ body{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.0/tesseract.min.js"></script>
 <script>
-const APP_VER='v17 · 12.12.26';   // số phiên bản: scripts/bump-ver.py tự tăng khi build APK
+const APP_VER='v18 · 12.12.26';   // số phiên bản: scripts/bump-ver.py tự tăng khi build APK
 const LANGS={cs:['Tiếng Séc','cs-CZ','ces'],en:['Tiếng Anh','en-US','eng'],ja:['Tiếng Nhật','ja-JP','jpn'],de:['Tiếng Đức','de-DE','deu'],vi:['Tiếng Việt','vi-VN','vie']};
 const LFLAG={cs:'🇨🇿',en:'🇬🇧',ja:'🇯🇵',de:'🇩🇪'},LEARN=['cs','en','ja','de'];
 const lShort=k=>(LANGS[k]||LANGS.cs)[0].replace('Tiếng ','');
@@ -920,7 +920,7 @@ async function doDown(){
 // ---- Ngữ pháp dùng chung qua Google Sheet (tab 'Ngữ pháp') ----
 const GSNAPK='gsnap';
 const gItems=l=>(l.grammar||[]).map(p=>{const o={title:gCleanT(p.title)||'Ghi chú',text:(p.text!==undefined&&p.body===undefined)?(p.text||''):[p.body||'',...(p.ex||[]).map(e=>e.cs+(e.vi?' — '+e.vi:''))].filter(Boolean).join('\n')};if(p.bt===true||p.bt===false)o.bt=p.bt;return o});
-const gKey=l=>(l.drill?'luyen':l.talk?'hoi':l.gramOnly?'bo':'bai')+SEP+(l.gramOnly?l.group:String(l.title||'').trim())+SEP+(l.a||'cs');
+const gKey=l=>(l.rgram?'lpg':l.drill?'luyen':l.talk?'hoi':l.gramOnly?'bo':'bai')+SEP+(l.gramOnly?l.group:String(l.title||'').trim())+SEP+(l.a||'cs');
 const gSig=l=>JSON.stringify(gItems(l));
 const gramLessons=()=>lessons.filter(l=>!isSample(l)&&!l.virtual);
 let gPushing=false;
@@ -958,8 +958,8 @@ async function pullGram(){
   const byKey=new Map(gramLessons().map(l=>[gKey(l),l]));let changed=false;
   sheet.forEach((v,k)=>{
     const [kind,t,a]=k.split(SEP);let l=byKey.get(k);
-    if(!l){if(kind!=='bo'&&kind!=='hoi'&&kind!=='luyen')return;
-      l=kind==='luyen'?{id:hashId('drill|'+t+'|'+a),title:t,group:t,gramOnly:true,drill:true,a,b:'vi',items:[],grammar:[]}:kind==='hoi'?{id:hashId('talk|'+t),title:'💬 '+t,group:t,gramOnly:true,talk:true,a,b:'vi',items:[],grammar:[]}:{id:hashId('gram|'+t),title:'📝 '+t,group:t,gramOnly:true,a,b:'vi',items:[],grammar:[]};lessons.push(l);byKey.set(k,l);changed=true}
+    if(!l){if(kind!=='bo'&&kind!=='hoi'&&kind!=='luyen'&&kind!=='lpg')return;
+      l=kind==='lpg'?{id:hashId('rg|'+t+'|'+a),title:t,group:t,gramOnly:true,rgram:true,a,b:'vi',items:[],grammar:[]}:kind==='luyen'?{id:hashId('drill|'+t+'|'+a),title:t,group:t,gramOnly:true,drill:true,a,b:'vi',items:[],grammar:[]}:kind==='hoi'?{id:hashId('talk|'+t),title:'💬 '+t,group:t,gramOnly:true,talk:true,a,b:'vi',items:[],grammar:[]}:{id:hashId('gram|'+t),title:'📝 '+t,group:t,gramOnly:true,a,b:'vi',items:[],grammar:[]};lessons.push(l);byKey.set(k,l);changed=true}
     const items=v.map(x=>{const o={title:x.title,text:x.text};if(x.bt!==undefined)o.bt=x.bt;return o}),sig=JSON.stringify(items),mine=gSig(l);
     if(mine===sig){snap[k]=sig;return}
     if(snap[k]!==undefined&&mine!==snap[k])return;                       // máy này có sửa chưa đẩy lên: giữ bản trong máy
@@ -1359,37 +1359,87 @@ async function playAudio(start){
   setMeta(start);
 }
 
-// ---------- Luyện nói: bộ "gợi ý | đáp án" ----------
+// ---------- Luyện phản xạ: bài -> 2 ngăn (Ngữ pháp riêng + mục "gợi ý | đáp án") ----------
 const DR='🗣 ';
 const drills=()=>lessons.filter(l=>l.drill&&l.a===S.lang);
-const drName=h=>String(h.group||'').replace(/^🗣\s*/,'');
+const drSplit=h=>{const t=String(h.group||'').replace(/^🗣\s*/,''),k=t.indexOf(' | ');return k>0?[t.slice(0,k),t.slice(k+3)]:['Chung',t]};
+const drName=h=>drSplit(h)[1];
+const drBai=h=>drSplit(h)[0];
 const drText=h=>(h.grammar||[]).map(p=>p.text||'').join('\n');
 function drLines(h){return drText(h).split(/\r?\n/).map(r=>r.trim()).filter(r=>r&&/[|｜¦\t]/.test(r)).map(r=>{const c=splitCols(r);return c&&c[0]&&c[1]?{q:c[0],a:c.slice(1).filter(Boolean).join(' | ')}:null}).filter(Boolean)}
-let drCur=null;
-function drEdit(h){drCur=h||null;$('#drTitle').textContent=h?'🗣 Sửa bộ luyện':'🗣 Bộ luyện mới';$('#drT').value=h?drName(h):'';$('#drB').value=h?drText(h):'';$('#drDel').style.display=h?'':'none';$('#drModal').classList.add('show')}
+const rgList=()=>lessons.filter(l=>l.rgram&&l.a===S.lang);
+function rgOf(n){const g=DR+n;let x=lessons.find(l=>l.rgram&&l.a===S.lang&&l.group===g);if(!x){x={id:hashId('rg|'+g+'|'+S.lang),title:g,group:g,gramOnly:true,rgram:true,a:S.lang,b:'vi',items:[],grammar:[]};lessons.push(x)}return x}
+// bộ luyện cũ (chưa có bài) -> bài "Chung"
+function drMigrate(){let ch=false;drills().forEach(h=>{if(String(h.group||'').indexOf(' | ')<0){const n=drName(h);h.group=DR+'Chung | '+n;h.title=h.group;ch=true}});
+  drills().forEach(h=>{const n=drBai(h);if(!rgList().some(r=>r.group===DR+n)){rgOf(n);ch=true}});if(ch)persist()}
+function rBais(){const out=[];rgList().slice().reverse().forEach(r=>{const n=r.group.slice(DR.length);if(!out.includes(n))out.push(n)});drills().forEach(h=>{const n=drBai(h);if(!out.includes(n))out.push(n)});return out}
+const rMucs=n=>drills().filter(h=>drBai(h)===n);
+let drCur=null,drB='';
+function drEdit(h,n){drCur=h||null;drB=h?drBai(h):n;$('#drTitle').textContent=(h?'🗣 Sửa mục luyện':'🗣 Mục luyện mới')+' · '+drB;$('#drT').value=h?drName(h):'';$('#drB').value=h?drText(h):'';$('#drDel').style.display=h?'':'none';$('#drModal').classList.add('show')}
 $('#drCancel').onclick=()=>$('#drModal').classList.remove('show');
 $('#drSave').onclick=()=>{
-  const name=cleanName($('#drT').value)||'Bộ luyện '+(drills().length+1),text=$('#drB').value.replace(/\s+$/,'').replace(/^\n+/,'');
+  const name=cleanName($('#drT').value)||'Mục '+(rMucs(drB).length+(drCur?0:1)),text=$('#drB').value.replace(/\s+$/,'').replace(/^\n+/,'');
   const ok=text.split(/\r?\n/).filter(r=>/[|｜¦\t]/.test(r)&&splitCols(r.trim())&&splitCols(r.trim())[0]&&splitCols(r.trim())[1]).length;
   if(!ok)return toast('Mỗi dòng cần dạng: gợi ý | đáp án');
-  const g=DR+name;
-  if(lessons.some(x=>x.drill&&x.a===S.lang&&x.group===g&&x!==drCur))return toast('Đã có bộ luyện tên này');
+  const g=DR+drB+' | '+name;
+  if(lessons.some(x=>x.drill&&x.a===S.lang&&x.group===g&&x!==drCur))return toast('Bài này đã có mục tên này');
+  rgOf(drB);
   if(drCur){drCur.group=g;drCur.title=g;drCur.grammar=[{title:name,text}]}
   else lessons.push({id:hashId('drill|'+g+'|'+S.lang),title:g,group:g,gramOnly:true,drill:true,a:S.lang,b:'vi',items:[],grammar:[{title:name,text}]});
-  persist();$('#drModal').classList.remove('show');drillList();toast('Đã lưu '+ok+' dòng')};
+  persist();$('#drModal').classList.remove('show');rMucList(drB);toast('Đã lưu '+ok+' dòng')};
 $('#drDel').onclick=async()=>{const h=drCur;if(!h)return;$('#drModal').classList.remove('show');
-  if(!await dlg({title:'Xoá bộ luyện "'+drName(h)+'"?',msg:'Bộ này sẽ chuyển vào thùng rác (giữ 20 ngày).',ok:'Xoá',danger:true}))return;
-  toTrash('drill',drName(h),drLines(h).length+' dòng',h);lessons.splice(lessons.indexOf(h),1);persist();drillList();toast('Đã chuyển vào thùng rác')};
+  if(!await dlg({title:'Xoá mục "'+drName(h)+'"?',msg:'Mục này sẽ chuyển vào thùng rác (giữ 20 ngày).',ok:'Xoá',danger:true}))return;
+  const n=drBai(h);toTrash('drill',drName(h),'Luyện phản xạ · '+n+' · '+drLines(h).length+' dòng',h);lessons.splice(lessons.indexOf(h),1);persist();rMucList(n);toast('Đã chuyển vào thùng rác')};
+const linkBtn=(id,t)=>`<button id="${id}" style="background:none;border:0;color:var(--p);font:inherit;font-weight:700;padding:0">${t}</button>`;
+function rExport(n){const r=lessons.find(l=>l.rgram&&l.a===S.lang&&l.group===DR+n),out=['### '+n+' (Luyện phản xạ · '+LANGS[S.lang][0]+')',''];
+  const sec=(h,arr)=>{if(!arr.length)return;out.push('===== '+h+' =====');arr.forEach(p=>out.push('## '+p.title,p.text,''))};
+  if(r&&(r.grammar||[]).length){const G=r.grammar,It=gItems(r);sec('NGỮ PHÁP',It.filter((_,k)=>!isBT(G[k])));sec('BÀI TẬP',It.filter((_,k)=>isBT(G[k])))}
+  const ms=rMucs(n);if(ms.length){out.push('===== LUYỆN PHẢN XẠ =====');ms.forEach(h=>out.push('## '+drName(h),drLines(h).map(x=>x.q+' | '+x.a).join('\n'),''))}
+  if(out.length<=2)return toast('Bài này chưa có nội dung để xuất');
+  shareTxt(n,out.join('\n').replace(/\n{3,}/g,'\n\n').trim()+'\n')}
+async function rRename(n){const v=cleanName(await dlg({title:'Đổi tên bài luyện',input:n,ok:'Lưu'}));if(!v||v===n)return;
+  if(rBais().includes(v))return toast('Đã có bài tên này');
+  lessons.forEach(l=>{if(l.a!==S.lang)return;if(l.rgram&&l.group===DR+n){l.group=DR+v;l.title=l.group}else if(l.drill&&drBai(l)===n){l.group=DR+v+' | '+drName(l);l.title=l.group}});
+  persist();toast('Đã đổi tên');return v}
+async function rDelete(n){const ms=rMucs(n),r=lessons.find(l=>l.rgram&&l.a===S.lang&&l.group===DR+n);
+  if(!await dlg({title:'Xoá bài luyện "'+n+'"?',msg:ms.length+' mục luyện và ngữ pháp của bài sẽ chuyển vào thùng rác (giữ 20 ngày).',ok:'Chuyển vào thùng rác',danger:true}))return false;
+  const gone=lessons.filter(l=>l.a===S.lang&&((l.rgram&&l.group===DR+n)||(l.drill&&drBai(l)===n)));
+  toTrash('group',n,'Luyện phản xạ · '+ms.length+' mục',{group:DR+n,lessons:gone});
+  lessons=lessons.filter(l=>!gone.includes(l));persist();toast('Đã chuyển vào thùng rác');return true}
 function drillList(){
-  screen='drill';stopPlay();cur=null;const ds=drills();
-  $('#app').innerHTML=`<header><button class="back" id="dBk">${I.back} Quay lại</button><h1>🗣 Luyện nói</h1><p>${LANGS[S.lang][0]} · ${ds.length} bộ · gợi ý | đáp án, tập phản xạ</p></header><main style="padding-top:14px">
+  screen='drill';stopPlay();cur=null;drMigrate();const bs=rBais();
+  $('#app').innerHTML=`<header><button class="back" id="dBk">${I.back} Quay lại</button><h1>🗣 Luyện phản xạ</h1><p>${LANGS[S.lang][0]} · ${bs.length} bài · mỗi bài: Ngữ pháp + Luyện phản xạ</p></header><main style="padding-top:14px">
+  ${bs.length?bs.map((n,k)=>{const r=lessons.find(l=>l.rgram&&l.a===S.lang&&l.group===DR+n),gn=r?(r.grammar||[]).length:0,mn=rMucs(n).length;
+    return `<div class="card lesson" data-rb="${k}" style="--h:${HUES[k%6]}"><div class="em"><span>🗣</span></div><div><b>${esc(n)}</b><small>${mn} mục luyện · ${gn} ngữ pháp</small></div><button class="x" data-rm="${k}" style="background:none;border:0;padding:8px;color:var(--mut)">${I.dots}</button><span class="go">${I.chev}</span></div>`}).join('')
+    :`<div class="empty"><span class="kao">(・・ ) ?</span>Chưa có bài luyện nào.<br>Bấm nút bên dưới để tạo bài đầu tiên nhé!</div>`}
+  <button class="btn" id="dNew" style="width:100%;padding:13px 8px;margin-top:6px">${I.plus} Tạo bài luyện</button></main>${navHtml('home')}`;
+  $('#dBk').onclick=home;bindNav();
+  $('#dNew').onclick=async()=>{const v=cleanName(await dlg({title:'Tạo bài luyện',msg:'Mỗi bài có 2 ngăn: Ngữ pháp và Luyện phản xạ.',input:'Bài '+new Date().toLocaleDateString('vi-VN'),ok:'Tạo'}));if(!v)return;
+    if(rBais().includes(v))return toast('Đã có bài tên này');rgOf(v);persist();rBaiView(v)};
+  document.querySelectorAll('[data-rb]').forEach(e=>e.onclick=ev=>{const n=bs[+e.dataset.rb];
+    if(ev.target.closest('[data-rm]')){ev.stopPropagation();return menu(n,[{ic:'pencil',t:'Đổi tên bài',fn:async()=>{await rRename(n);drillList()}},{ic:'book',t:'📤 Xuất bài ra chữ (chép + file .txt)',fn:()=>rExport(n)},{ic:'trash',t:'Xoá bài',danger:true,fn:async()=>{if(await rDelete(n))drillList()}}])}
+    rBaiView(n)})}
+function rBaiView(n){
+  screen='drill';stopPlay();cur=null;
+  const r=lessons.find(l=>l.rgram&&l.a===S.lang&&l.group===DR+n),gn=r?(r.grammar||[]).length:0,ms=rMucs(n),dn=ms.reduce((a,h)=>a+drLines(h).length,0);
+  const box=(id,ic,h,t,sub)=>`<div class="card lesson" id="${id}" style="--h:${h};padding:18px 14px"><div class="em"><span>${ic}</span></div><div><b style="font-size:18px">${t}</b><small>${sub}</small></div><span class="go">${I.chev}</span></div>`;
+  $('#app').innerHTML=`<header><button class="back" id="dBk">${I.back} Quay lại</button><h1>🗣 ${esc(n)}</h1><p>Luyện phản xạ · ${linkBtn('rRen','✏️ Đổi tên')} · ${linkBtn('rExp','📤 Xuất')}</p></header><main style="padding-top:14px">
+  ${box('rGram','📝',200,'Ngữ pháp',gn?gn+' ghi chú':'Chưa có · bấm để dán ngữ pháp')}
+  ${box('rDrill','🗣',340,'Luyện phản xạ',ms.length?ms.length+' mục · '+dn+' dòng':'Chưa có · bấm để tạo mục luyện')}</main>${navHtml('home')}`;
+  $('#dBk').onclick=drillList;bindNav();
+  $('#rRen').onclick=async()=>{const v=await rRename(n);if(v)rBaiView(v)};$('#rExp').onclick=()=>rExport(n);
+  $('#rGram').onclick=()=>{cur=rgOf(n);persist();mode='gram';fc={i:0,flip:false,order:null};lesson()};
+  $('#rDrill').onclick=()=>rMucList(n)}
+function rMucList(n){
+  screen='drill';stopPlay();cur=null;const ds=rMucs(n);
+  $('#app').innerHTML=`<header><button class="back" id="dBk">${I.back} Quay lại</button><h1>🗣 Luyện phản xạ</h1><p>${esc(n)} · ${ds.length} mục · gợi ý | đáp án</p></header><main style="padding-top:14px">
   ${ds.length?ds.map((h,k)=>`<div class="card lesson" data-dp="${k}" style="--h:340"><div class="em"><span>🗣</span></div><div><b>${esc(drName(h))}</b><small>${drLines(h).length} dòng</small></div><button class="x" data-de="${k}" style="background:none;border:0;padding:8px;color:var(--mut)">${I.pencil}</button><button class="x" data-dx="${k}" style="background:none;border:0;padding:8px;color:var(--mut)">📤</button></div>`).join('')
-    :`<div class="empty"><span class="kao">(・・ ) ?</span>Chưa có bộ luyện nào.<br>Bấm nút bên dưới, dán vài dòng "gợi ý | đáp án" nhé!</div>`}
-  <button class="btn" id="dNew" style="width:100%;padding:13px 8px;margin-top:6px">${I.plus} Tạo bộ luyện mới</button></main>${navHtml('home')}`;
-  $('#dBk').onclick=home;bindNav();$('#dNew').onclick=()=>drEdit(null);
+    :`<div class="empty"><span class="kao">(・・ ) ?</span>Chưa có mục luyện nào.<br>Bấm nút bên dưới, dán vài dòng "gợi ý | đáp án" nhé!</div>`}
+  <button class="btn" id="dNew" style="width:100%;padding:13px 8px;margin-top:6px">${I.plus} Tạo mục luyện mới</button></main>${navHtml('home')}`;
+  $('#dBk').onclick=()=>rBaiView(n);bindNav();$('#dNew').onclick=()=>drEdit(null,n);
   document.querySelectorAll('[data-dp]').forEach(e=>e.onclick=ev=>{const k=+e.dataset.dp;
     if(ev.target.closest('[data-de]')){ev.stopPropagation();return drEdit(ds[k])}
-    if(ev.target.closest('[data-dx]')){ev.stopPropagation();const h=ds[k];return shareTxt(drName(h),'### '+drName(h)+' (Luyện nói)\n'+drLines(h).map(x=>x.q+' | '+x.a).join('\n')+'\n')}
+    if(ev.target.closest('[data-dx]')){ev.stopPropagation();const h=ds[k];return shareTxt(drName(h),'### '+drName(h)+' (Luyện phản xạ)\n'+drLines(h).map(x=>x.q+' | '+x.a).join('\n')+'\n')}
     drillPlay(ds[k])})}
 let drRun=null;
 function drillPlay(h){
@@ -1405,14 +1455,14 @@ function drillPlay(h){
   <div class="gcr"><span>Lặp bộ</span>${[[1,'1 lần'],[2,'2 lần'],[3,'3 lần'],[0,'∞ mãi']].map(([v,t])=>ch('dr',v,t,rep===v)).join('')}</div>
   <div class="gcr"><span>Tuỳ chọn</span>${ch('dx','shuf','🔀 Xáo trộn'+(S.dShuf?': BẬT':''),!!S.dShuf)}${ch('dx','hide','🙈 Ẩn đáp án'+(S.dHide?': BẬT':''),!!S.dHide)}</div></div>${html}</main>
   <div class="player"><div class="row"><button class="btn play" id="playBtn">${I.play}</button><div class="grow"><div id="gCnt" style="font-size:13px;font-weight:700;color:var(--p);min-height:0"></div>${rateBlock()}</div></div></div>`;
-  $('#dBk').onclick=drillList;
+  $('#dBk').onclick=()=>rMucList(drBai(h));
   $('#rate').oninput=e=>setRate(+e.target.value,false);$('#rate').onchange=e=>setRate(+e.target.value,true);
   const redo=()=>{persistS();drillPlay(h)};
   document.querySelectorAll('[data-dw]').forEach(b=>b.onclick=()=>{S.dWait=+b.dataset.dw;redo()});
   document.querySelectorAll('[data-dr]').forEach(b=>b.onclick=()=>{S.dRep=+b.dataset.dr;redo()});
   document.querySelectorAll('[data-dx]').forEach(b=>b.onclick=()=>{if(b.dataset.dx==='shuf')S.dShuf=!S.dShuf;else S.dHide=!S.dHide;redo()});
   const N=rep===0?1:rep,inf=rep===0;
-  const start=(sg)=>playSegs(gramExpand(sg,'all',sg===segs?N:1),'Luyện nói · '+drName(h),{cb:gramCb(sg===segs?N:1,inf&&sg===segs),loop:inf&&sg===segs});
+  const start=(sg)=>playSegs(gramExpand(sg,'all',sg===segs?N:1),'Luyện phản xạ · '+drName(h),{cb:gramCb(sg===segs?N:1,inf&&sg===segs),loop:inf&&sg===segs});
   $('#playBtn').onclick=()=>{if(isOn()){stopPlay();const c=$('#gCnt');if(c)c.textContent='';return}start(segs)};
   document.querySelectorAll('.drl').forEach(e=>e.onclick=()=>{const k=+e.dataset.pair;start(segs.slice(2*k,2*k+2).map((x,j)=>({...x,i:j})))});
   drRun=h}
@@ -1448,7 +1498,7 @@ function trashRestore(id){
   trash.splice(k,1);save(TRK,trash);persist();toast(msg);return true}
 function trashView(){
   screen='trash';stopPlay();trashPurge();
-  const kinds={lesson:'📘 Bài',group:'📁 Thư mục/bài',word:'🔤 Từ',gram:'📝',drill:'🗣 Bộ luyện'};
+  const kinds={lesson:'📘 Bài',group:'📁 Thư mục/bài',word:'🔤 Từ',gram:'📝',drill:'🗣 Mục luyện'};
   $('#app').innerHTML=`<header><button class="back" id="trBk">${I.back} Quay lại</button><h1>🗑 Thùng rác</h1><p>${trash.length?trash.length+' mục · xoá sau '+TRASH_DAYS+' ngày · mới xoá nằm trên cùng':'Trống'}</p></header><main style="padding-top:14px">
   ${trash.length?trash.map(x=>{const left=Math.max(0,TRASH_DAYS-Math.floor((Date.now()-x.at)/864e5));
     return `<div class="card" style="margin-bottom:10px"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1;min-width:0"><b>${esc(x.kind==='gram'?'📝 '+(x.data.kl||'Ngữ pháp'):kinds[x.kind])} · ${esc(x.label)}</b><div class="hint" style="margin:3px 0 0;font-size:12.5px">${x.where?esc(x.where)+' · ':''}xoá ${trashWhen(x.at)} · còn ${left} ngày</div></div></div>
@@ -1752,7 +1802,7 @@ function storyBuild(L){
   return {segs,ranges,html};
 }
 function bindModes(){
-  $('#bk').onclick=home;
+  $('#bk').onclick=()=>cur&&cur.rgram?rBaiView(String(cur.group).slice(DR.length)):home();
   if($('#mCards'))$('#mCards').onclick=()=>{mode='cards';lesson()};
   if($('#mFc'))$('#mFc').onclick=()=>{mode='fc';sel=null;fc.flip=false;lesson()};
   if($('#mGram'))$('#mGram').onclick=()=>{mode='gram';sel=null;lesson()};
@@ -2127,7 +2177,7 @@ function home(){
   ${updBar()}${srBar()}<button class="spacebtn" id="spaceBtn">${SPACE==='con'?'👨 Về góc người lớn':'🧒 Sang góc của con'}</button>
   ${dueN?`<div class="card lesson star" id="dueCard" style="--h:15"><div class="em"><span>${I.reset}</span></div><div><b>Cần ôn hôm nay</b><small>${dueN} từ đến hạn ôn lại</small></div><span class="go">${I.chev}</span></div>`:''}
   ${star.items.length?`<div class="card lesson star" id="starCard" style="--h:45"><div class="em"><span>${I.star}</span><img class="lic" src="img/fairy-star.png" alt="" onload="this.parentNode.classList.add('hasimg')" onerror="this.remove()"></div><div><b>Sổ ôn riêng</b><small>${star.items.length?`${star.items.length} từ cần ôn lại · Đã thuộc ${sk}`:'Vào bài, bấm "Chọn" để thêm từ chưa thuộc'}</small>${star.items.length?`<div class="prog"><i style="width:${sk/star.items.length*100}%"></i></div>`:''}</div><span class="go">${I.chev}</span></div>`:''}
-  <div class="card lesson star" id="drillCard" style="--h:340"><div class="em"><span>🗣</span></div><div><b>Luyện nói</b><small>${drills().length?drills().length+' bộ luyện':'Dán gợi ý | đáp án để tập phản xạ'}</small></div><span class="go">${I.chev}</span></div>
+  <div class="card lesson star" id="drillCard" style="--h:340"><div class="em"><span>🗣</span></div><div><b>Luyện phản xạ</b><small>${rBais().length?rBais().length+' bài · Ngữ pháp + Luyện phản xạ':'Ngữ pháp + gợi ý | đáp án để tập phản xạ'}</small></div><span class="go">${I.chev}</span></div>
   ${list.length?homeCards(list,card):`<div class="empty2"><div class="big2"><div class="av3d m-${m}">${charSvg(S.char)}</div></div>Chưa có bài ${LANGS[S.lang][0]} nào.<br>Bấm nút + để thêm bài đầu tiên nhé!</div>`}
   <div style="display:flex;gap:8px;margin-bottom:4px"><button class="btn sec grow" id="upBtn" style="padding:12px 6px">⬆ Đưa lên Sheet</button><button class="btn sec grow" id="downBtn" style="padding:12px 6px">⬇ Tải về từ Sheet</button></div><p class="hint" id="syncSt" style="text-align:center;margin:0 0 10px;font-size:12px">${stText()}</p><p class="hint" style="text-align:center;margin:6px 0 0">Phiên bản <b>${APP_VER}</b></p><button class="chip" id="trBtn" style="display:block;margin:8px auto 0">🗑 Thùng rác${trash.length?' ('+trash.length+')':''}</button>${pendTxt()}</main>
   <button class="btn fab" id="fabAdd">${I.plus}</button>${navHtml('home')}`;
@@ -2177,7 +2227,7 @@ function lesson(){screen='lesson';S.last=Date.now();{const t=dstr(new Date());S.
   stopPlay();segCb=null;
   if(cur.virtual)cur=cur.review?makeDue():cur.all?makeGroupAll(cur.all):makeStar();
   const L=cur,list=view(),all=L.items,kn=all.filter(x=>x.known).length;
-  const head=`<header><button class="back" id="bk">${I.back} Quay lại</button><h1>${L.all?'🔊 ':L.virtual?I.star+' ':''}${L.gramOnly&&isB3(L.group)?(L.talk?'💬 Hội thoại':'📝 Ngữ pháp'):esc(L.all?L.title:partName(L))}</h1><p>${L.gramOnly&&isB3(L.group)?esc(L.group.slice(B3.length))+' · ':grpOf(L)?esc(grpOf(L))+' · ':''}${LANGS[L.a][0]} ⇄ ${LANGS[L.b][0]} ${L.gramOnly?(L.talk?'· Mỗi dòng: câu | nghĩa':isB3(L.group)?'· Ngữ pháp của bài':'· Ngữ pháp chung của cả bộ'):`· ${all.length} từ${L.all?' · gộp mọi đề mục, đọc liền một mạch':L.virtual?' từ mọi bài':''} · đã thuộc ${kn}`}</p></header>`;
+  const head=`<header><button class="back" id="bk">${I.back} Quay lại</button><h1>${L.all?'🔊 ':L.virtual?I.star+' ':''}${L.gramOnly&&(L.rgram||isB3(L.group))?(L.talk?'💬 Hội thoại':'📝 Ngữ pháp'):esc(L.all?L.title:partName(L))}</h1><p>${L.rgram?'🗣 '+esc(L.group.slice(DR.length))+' · ':L.gramOnly&&isB3(L.group)?esc(L.group.slice(B3.length))+' · ':grpOf(L)?esc(grpOf(L))+' · ':''}${LANGS[L.a][0]} ⇄ ${LANGS[L.b][0]} ${L.gramOnly?(L.talk?'· Mỗi dòng: câu | nghĩa':L.rgram?'· Ngữ pháp để luyện phản xạ':isB3(L.group)?'· Ngữ pháp của bài':'· Ngữ pháp chung của cả bộ'):`· ${all.length} từ${L.all?' · gộp mọi đề mục, đọc liền một mạch':L.virtual?' từ mọi bài':''} · đã thuộc ${kn}`}</p></header>`;
   const modes=L.gramOnly?'':`<div class="mode m4"><button class="btn ${mode==='cards'?'':'sec'}" id="mCards">${I.speaker} Nghe</button><button class="btn ${mode==='fc'?'':'sec'}" id="mFc">${I.flash} Thẻ</button>${L.virtual||grpOf(L)?'':`<button class="btn ${mode==='gram'?'':'sec'}" id="mGram">${I.book} Ngữ pháp</button>`}</div>`;
   const chips=`<div class="chips"><button class="chip ${filter==='all'?'on':''}" data-f="all">Tất cả ${all.length}</button><button class="chip ${filter==='todo'?'on':''}" data-f="todo">Chưa thuộc ${all.length-kn}</button><button class="chip ${filter==='known'?'on':''}" data-f="known">Đã thuộc ${kn}</button>${mode==='cards'&&!L.virtual?`<button class="chip selbtn" id="mAdd" style="margin-left:auto">${I.plus} Từ</button>`:''}${mode==='cards'?`<button class="chip ${mode==='cards'&&!L.virtual?'':'selbtn'}" style="${mode==='cards'&&!L.virtual?'border:2px solid var(--p);color:var(--p);background:transparent;font-weight:600':''}" id="selBtn">${sel?'Xong':'Chọn'}</button>`:''}</div>`;
   if(L.gramOnly)mode='gram';
