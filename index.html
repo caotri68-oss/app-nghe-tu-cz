@@ -540,8 +540,8 @@ body{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 #srOv .srTag{font-size:11px;padding:2px 6px;border-radius:8px;background:var(--p-soft);color:var(--p);white-space:nowrap}
 .pair.flash{animation:srfl 1.6s ease 2}
 @keyframes srfl{50%{box-shadow:0 0 0 4px #ffb300}}
-.rbai{gap:10px}.rbai .grow{flex:1;min-width:0}.rplay{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:var(--p);color:#fff;display:grid;place-items:center;box-shadow:0 3px 0 var(--p-dark)}.rplay .ic{width:22px;height:22px;margin:0}
-.drnow{padding:18px 16px;margin-bottom:10px;text-align:center;border:2px solid var(--p)}.drnow .dq{font-size:22px;font-weight:700;line-height:1.35}.drnow .da{font-size:20px;margin-top:10px;line-height:1.35;color:var(--mut)}.drnow .da.sc,.drnow .dq.sc{color:var(--p)}.drnow .dn{font-size:12px;color:var(--mut);margin-top:10px}.drl .dl.sc{font-size:19px;font-weight:700;color:var(--p)}.drl .dl.sv{font-size:16px;color:var(--mut)}.drl .dl+.dl{margin-top:4px}
+.rbai{gap:10px}.rbai .grow{flex:1;min-width:0}.rbai .grow b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}.rbai .x{flex:none}.rplay{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:var(--p);color:#fff;display:grid;place-items:center;box-shadow:0 3px 0 var(--p-dark)}.rplay .ic{width:22px;height:22px;margin:0}
+.rtt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}#dlgMsg{white-space:pre-line}.drnow{padding:18px 16px;margin-bottom:10px;text-align:center;border:2px solid var(--p)}.drnow .dq{font-size:22px;font-weight:700;line-height:1.35}.drnow .da{font-size:20px;margin-top:10px;line-height:1.35;color:var(--mut)}.drnow .da.sc,.drnow .dq.sc{color:var(--p)}.drnow .dn{font-size:12px;color:var(--mut);margin-top:10px}.drl .dl.sc{font-size:19px;font-weight:700;color:var(--p)}.drl .dl.sv{font-size:16px;color:var(--mut)}.drl .dl+.dl{margin-top:4px}
 </style></head><body>
 <div class="toast" id="toast"></div>
 <div id="app"></div>
@@ -1462,19 +1462,29 @@ function drillList(){
 function rBaiView(n){
   screen='drill';stopPlay();cur=null;
   const r=lessons.find(l=>l.rgram&&l.a===S.lang&&l.group===DR+n),gn=r?(r.grammar||[]).length:0,ms=rMucs(n),dn=ms.reduce((a,h)=>a+drLines(h).length,0);
-  $('#app').innerHTML=`<header><button class="back" id="dBk">${I.back} Quay lại</button><h1>🗣 ${esc(n)}</h1><p>${dn} câu · ${ms.length} mục · ${linkBtn('rRen','✏️ Đổi tên')} · ${linkBtn('rExp','📤 Xuất')}</p></header><main style="padding-top:14px">
+  $('#app').innerHTML=`<header><button class="back" id="dBk">${I.back} Quay lại</button><h1 class="rtt">🗣 ${esc(n)}</h1><p>${dn} câu · ${ms.length} mục · ${linkBtn('rRen','✏️ Đổi tên')} · ${linkBtn('rExp','📤 Xuất')} · ${linkBtn('rDel','🗑 Xoá bài')}</p></header><main style="padding-top:14px">
   ${dn?`<button class="btn" id="rAll" style="width:100%;padding:15px 8px;font-size:17px;margin-bottom:10px">${I.play} Nghe cả bài (${dn} câu)</button>`:''}
-  ${ms.map((h,k)=>`<div class="card lesson rbai" data-dp="${k}" style="--h:340"><button class="rplay" aria-label="Nghe mục">${I.play}</button><div class="grow"><b>${esc(drName(h))}</b><small>${drLines(h).length} câu</small></div><button class="x" data-de="${k}" style="background:none;border:0;padding:8px;color:var(--mut)" aria-label="Sửa">${I.pencil}</button></div>`).join('')}
+  ${ms.map((h,k)=>`<div class="card lesson rbai" data-dp="${k}" style="--h:340"><button class="rplay" aria-label="Nghe mục">${I.play}</button><div class="grow"><b>${esc(drName(h))}</b><small>${drLines(h).length} câu</small>${drSplitText(drText(h),drName(h)).length>1?`<button class="chip" data-ds="${k}" style="margin-top:6px">✂ Tự chia thành ${drSplitText(drText(h),drName(h)).length} mục</button>`:''}</div><button class="x" data-de="${k}" style="background:none;border:0;padding:8px;color:var(--mut)" aria-label="Sửa">${I.pencil}</button></div>`).join('')}
   ${ms.length?'':`<div class="empty"><span class="kao">(・・ ) ?</span>Bài này chưa có câu luyện.<br>Bấm "Dán thêm" và dán cả file vào nhé.</div>`}
   <div style="display:flex;gap:8px;margin-top:6px"><button class="btn${ms.length?' sec':''} grow" id="dNew" style="padding:13px 6px">${I.plus} Dán thêm</button><button class="btn sec grow" id="rGram" style="padding:13px 6px">📝 Ngữ pháp${gn?' ('+gn+')':''}</button></div></main>${navHtml('home')}`;
   $('#dBk').onclick=drillList;bindNav();
   $('#rRen').onclick=async()=>{const v=await rRename(n);if(v)rBaiView(v)};$('#rExp').onclick=()=>rExport(n);
+  $('#rDel').onclick=async()=>{if(await rDelete(n))drillList()};
   $('#rGram').onclick=()=>{cur=rgOf(n);persist();mode='gram';fc={i:0,flip:false,order:null};lesson()};
   if($('#rAll'))$('#rAll').onclick=()=>playBai(n);
   $('#dNew').onclick=()=>drEdit(null,n);
   document.querySelectorAll('[data-dp]').forEach(e=>e.onclick=ev=>{const h=ms[+e.dataset.dp];
     if(ev.target.closest('[data-de]')){ev.stopPropagation();return drEdit(h)}
+    if(ev.target.closest('[data-ds]')){ev.stopPropagation();return drResplit(h,n)}
     drillPlay(h)})}
+// Mục cũ dán cả file vào 1 mục: chia lại theo dòng đề mục (mục cũ vào thùng rác để lấy lại được)
+async function drResplit(h0,n){const h=drLive(h0);if(!h)return;const secs=drSplitText(drText(h),drName(h));if(secs.length<2)return toast('Mục này không có đề mục để chia');
+  if(!await dlg({title:'Chia "'+drName(h)+'" thành '+secs.length+' mục?',msg:secs.map(s=>'• '+s.name+' ('+s.rows.length+' câu)').join('\n').slice(0,600)+'\n\nBản cũ vào thùng rác 20 ngày.',ok:'Chia'}))return;
+  toTrash('drill',drName(h),'Luyện phản xạ · '+n+' · trước khi chia',h);{const ix=lessons.indexOf(h);if(ix>=0)lessons.splice(ix,1)}
+  secs.forEach(sc=>{const g=DR+n+' | '+sc.name;let x=lessons.find(l=>l.drill&&l.a===h.a&&l.group===g);
+    if(x){const have=new Set(drLines(x).map(y=>y.q.trim().toLowerCase())),add=sc.rows.filter(r=>{const q=splitCols(r)[0].trim().toLowerCase();if(have.has(q))return false;have.add(q);return true});if(add.length)x.grammar=[{title:sc.name,text:drText(x).replace(/\s+$/,'')+'\n'+add.join('\n')}]}
+    else lessons.push({id:hashId('drill|'+g+'|'+h.a),title:g,group:g,gramOnly:true,drill:true,a:h.a,b:'vi',items:[],grammar:[{title:sc.name,text:sc.rows.join('\n')}]})});
+  persist();rBaiView(n);toast('Đã chia thành '+secs.length+' mục')}
 const rMucList=n=>rBaiView(n);
 let drRun=null;
 function drillPlay(h){drRun=h;drillRun({title:drName(h),lines:drLines(h),a:h.a,back:()=>rBaiView(drBai(h)),auto:true})}
