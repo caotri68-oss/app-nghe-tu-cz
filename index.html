@@ -541,7 +541,7 @@ body{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 .pair.flash{animation:srfl 1.6s ease 2}
 @keyframes srfl{50%{box-shadow:0 0 0 4px #ffb300}}
 .rbai{gap:10px}.rbai .grow{flex:1;min-width:0}.rbai .grow b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}.rbai .x{flex:none}.rplay{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:var(--p);color:#fff;display:grid;place-items:center;box-shadow:0 3px 0 var(--p-dark)}.rplay .ic{width:22px;height:22px;margin:0}
-.rtt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}#dlgMsg{white-space:pre-line}.drnow{padding:18px 16px;margin-bottom:10px;text-align:center;border:2px solid var(--p)}.drnow .dq{font-size:22px;font-weight:700;line-height:1.35}.drnow .da{font-size:20px;margin-top:10px;line-height:1.35;color:var(--mut)}.drnow .da.sc,.drnow .dq.sc{color:var(--p)}.drnow .dn{font-size:12px;color:var(--mut);margin-top:10px}.drl .dl.sc{font-size:19px;font-weight:700;color:var(--p)}.drl .dl.sv{font-size:16px;color:var(--mut)}.drl .dl+.dl{margin-top:4px}
+.rtt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}#dlgMsg{white-space:pre-line}.drnow{padding:18px 16px;margin-bottom:10px;text-align:center;border:2px solid var(--p)}.drnow .dq{font-size:22px;font-weight:700;line-height:1.35}.drnow .da{font-size:20px;margin-top:10px;line-height:1.35;color:var(--mut)}.drnow .da.sc,.drnow .dq.sc{color:var(--p)}.drnow .dn{font-size:12px;color:var(--mut);margin-top:10px}.drl .dl.sc{font-size:19px;font-weight:700;color:var(--p)}.drl .dl.sv{font-size:16px;color:var(--mut)}.drl .dl+.dl{margin-top:4px}.stk{position:sticky;top:0;z-index:5;background:var(--bg);background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);padding-bottom:8px;box-shadow:0 8px 14px -12px rgba(60,40,120,.35)}.stk header{padding-bottom:6px}.stk header h1{font-size:21px;line-height:1.2}.stk header p{font-size:13px;margin-top:2px}.stk .back{margin-bottom:8px}.stkc{max-width:640px;margin:0 auto;padding:0 20px}.stk .drnow{position:relative;margin:0;max-height:36vh;overflow-y:auto;padding:14px 16px}.drnow .dq.lg{font-size:18px}.drnow .da.lg{font-size:16px}.drnow .dx{font-size:14px;color:var(--p);margin-top:6px}.drnow .nhide{position:absolute;bottom:10px;right:10px;padding:4px 10px;font-size:12px}.stk .drnow .dn{min-height:26px;line-height:26px;margin-top:6px}.drnow .da.drh{cursor:pointer}.drnow .dq:empty,.drnow .da:empty,.drnow .dx:empty{display:none}
 </style></head><body>
 <div class="toast" id="toast"></div>
 <div id="app"></div>
@@ -637,7 +637,7 @@ body{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.0/tesseract.min.js"></script>
 <script>
-const APP_VER='v19 · 16.12.26';   // số phiên bản: scripts/bump-ver.py tự tăng khi build APK
+const APP_VER='v20 · 16.12.26';   // số phiên bản: scripts/bump-ver.py tự tăng khi build APK
 const LANGS={cs:['Tiếng Séc','cs-CZ','ces'],en:['Tiếng Anh','en-US','eng'],ja:['Tiếng Nhật','ja-JP','jpn'],de:['Tiếng Đức','de-DE','deu'],vi:['Tiếng Việt','vi-VN','vie']};
 const LFLAG={cs:'🇨🇿',en:'🇬🇧',ja:'🇯🇵',de:'🇩🇪'},LEARN=['cs','en','ja','de'];
 const lShort=k=>(LANGS[k]||LANGS.cs)[0].replace('Tiếng ','');
@@ -1299,7 +1299,28 @@ async function playSpeech(start){
   if(tk===token){playing=false;idx=-1;mark(-1);updPlay()}
 }
 function stopPlay(){stopAt=Date.now();token++;playing=false;gAct=false;if(au&&!au.paused){au._silent=false;au.pause()}if(TTS){TTS.stop().catch(()=>{})}else if('speechSynthesis' in window)speechSynthesis.cancel();updPlay()}
-function mark(i){idx=i;document.querySelectorAll('.pair').forEach((e,k)=>e.classList.toggle('on',k===i));const e=document.querySelectorAll('.pair')[i];if(e)e.scrollIntoView({block:'center',behavior:'smooth'})}
+function mark(i){idx=i;document.querySelectorAll('.pair').forEach((e,k)=>e.classList.toggle('on',k===i));const e=document.querySelectorAll('.pair')[i];if(e)seeIt(e);if(i>=0)vNow(i)}
+// v20: cuộn sao cho dòng đang đọc nằm giữa khoảng trống dưới thẻ ghim (không bị thẻ che)
+function seeIt(e){if(!e)return;const st=document.querySelector('.stk');if(!st){e.scrollIntoView({block:'center',behavior:'smooth'});return}
+  const pl=document.querySelector('.player,.selbar'),t0=st.getBoundingClientRect().bottom,b0=pl?pl.getBoundingClientRect().top:innerHeight,r=e.getBoundingClientRect();
+  const dy=r.height>b0-t0-16?r.top-t0-8:(r.top+r.bottom)/2-(t0+b0)/2;if(Math.abs(dy)>6)window.scrollBy({top:dy,behavior:'smooth'})}
+// v20: khung "thẻ lớn ghim trên cùng" dùng chung cho mọi bài
+const stkHtml=(head,tog)=>`<div class="stk">${head}<div class="stkc"><div class="card drnow" id="drNow">${tog?`<button class="chip nhide ${S.dHide?'on':''}" id="nHide">${S.dHide?'🙈 Đang ẩn':'👁 Hiện'}</button>`:''}<div class="dq" id="nq"></div><div class="da" id="na"></div><div class="dx" id="nx"></div><div class="dn" id="nn"></div></div></div></div>`;
+const lgc=t=>String(t||'').length>60?' lg':'';
+function nowSet(q,a,x,n,qcl,acl,show){const Q=$('#nq'),A=$('#na'),X=$('#nx'),N=$('#nn');if(!Q)return;Q.textContent=q||'';A.textContent=a||'';if(X)X.textContent=x||'';if(N)N.textContent=n||'';
+  Q.className='dq '+(qcl||'')+lgc(q);A.className='da '+(acl||'')+lgc(a)+(S.dHide&&!show?' drh':'')}
+function bindNow(extra){const b=$('#nHide'),A=$('#na');
+  if(A)A.onclick=()=>{if(A.classList.contains('drh'))A.classList.toggle('on')};
+  if(b)b.onclick=()=>{S.dHide=!S.dHide;persistS();b.classList.toggle('on',S.dHide);b.textContent=S.dHide?'🙈 Đang ẩn':'👁 Hiện';
+    document.querySelectorAll('#na'+(extra?','+extra:'')).forEach(e=>{e.classList.toggle('drh',S.dHide);e.classList.remove('on')})}}
+// thẻ lớn cho bài từ vựng
+function vNow(i){if(!$('#nq')||nowSegs)return;const list=view(),p=list[i];if(!p||!cur)return;const vw=cur.a==='vi';
+  nowSet(vw?p.m:p.w,vw?p.w:p.m,p.ex||'',(i+1)+' / '+list.length,'sc','sv')}
+// thẻ lớn cho ngữ pháp / hội thoại: hiện cả dòng đang đọc, tiếng Séc ở trên, tiếng Việt ở dưới
+let nowSegs=null,nowLns=null;
+function gNow(i){const s=nowSegs&&nowSegs[i];if(!s)return;const g=nowSegs.filter(x=>x.ln===s.ln),fq=g.filter(x=>x.lang!=='vi').map(x=>x.text).join(' '),fv=g.filter(x=>x.lang==='vi').map(x=>x.text).join(' ');
+  if(!nowLns)nowLns=[...new Set(nowSegs.map(x=>x.ln))];const n=(nowLns.indexOf(s.ln)+1)+' / '+nowLns.length;
+  if(fq)nowSet(fq,fv,'',n,'sc','sv',s.lang==='vi');else nowSet(fv,'','',n,'sv','')}
 let gAct=false;
 let stopAt=0;
 const spk=()=>{try{return Date.now()-stopAt>800&&'speechSynthesis' in window&&speechSynthesis.speaking}catch(e){return false}},isOn=()=>playing||gAct||spk();
@@ -1489,7 +1510,7 @@ const rMucList=n=>rBaiView(n);
 let drRun=null;
 function drillPlay(h){drRun=h;drillRun({title:drName(h),lines:drLines(h),a:h.a,back:()=>rBaiView(drBai(h)),auto:true})}
 function drillRun(o){
-  screen='drillplay';stopPlay();
+  screen='drillplay';stopPlay();nowSegs=null;
   let lines=o.lines||[];if(!lines.length)return toast('Mục này chưa có câu hợp lệ');
   lines=drVoice(lines,o.a||S.lang);
   if(S.dShuf)lines=lines.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
@@ -1499,8 +1520,7 @@ function drillRun(o){
     if(hasLetter(a))segs.push({text:a,lang:x.al,pause:1500,i:2*k+1})});
   const ch=(a,v,t,on)=>`<button class="chip ${on?'on':''}" data-${a}="${v}">${t}</button>`,cl=l=>l==='vi'?'sv':'sc';
   const html=lines.map((x,k)=>`<div class="card drl" data-pair="${k}"><div data-seg="${2*k}" class="dl ${cl(x.ql)}">${esc(x.q)}</div><div data-seg="${2*k+1}" class="dl ${cl(x.al)} ${S.dHide?'drh':''}">${esc(x.a)}</div></div>`).join('');
-  $('#app').innerHTML=`<header><button class="back" id="dBk">${I.back} Quay lại</button><h1>🗣 ${esc(o.title)}</h1><p>${lines.length} câu · nghe câu trên, tự nói, rồi nghe câu dưới</p></header><main style="padding-top:12px">
-  <div class="card drnow" id="drNow"><div class="dq" id="nq">${esc(lines[0].q)}</div><div class="da ${S.dHide?'drh':''}" id="na">${esc(lines[0].a)}</div><div class="dn" id="nn">1 / ${lines.length}</div></div>
+  $('#app').innerHTML=stkHtml(`<header><button class="back" id="dBk">${I.back} Quay lại</button><h1>🗣 ${esc(o.title)}</h1><p>${lines.length} câu · nghe câu trên, tự nói, rồi nghe câu dưới</p></header>`,false)+`<main style="padding-top:10px">
   <div id="drCtl" class="card gctl" ${S.dCtl?'':'hidden'}><div class="gcr"><span>Chờ nói</span>${[2,3,5,8].map(v=>ch('dw',v,v+' giây',wait===v)).join('')}</div>
   <div class="gcr"><span>Lặp</span>${[[1,'1 lần'],[2,'2 lần'],[3,'3 lần'],[0,'∞ mãi']].map(([v,t])=>ch('dr',v,t,rep===v)).join('')}</div>
   <div class="gcr"><span>Thứ tự</span>${ch('dx','shuf','🔀 Xáo trộn',!!S.dShuf)}</div><div style="margin-top:6px">${rateBlock()}</div></div>${html}</main>
@@ -1515,8 +1535,8 @@ function drillRun(o){
     document.querySelectorAll('.drl .dl:nth-child(2),#na').forEach(e=>e.classList.toggle('drh',S.dHide))};
   $('#dCtlB').onclick=()=>{S.dCtl=!S.dCtl;persistS();$('#drCtl').hidden=!S.dCtl;$('#dCtlB').classList.toggle('on',S.dCtl)};
   // thẻ lớn ở trên: luôn hiện câu đang đọc
-  const now=k=>{const x=lines[k];if(!x)return;const q=$('#nq'),a=$('#na'),n=$('#nn');if(!q)return;q.textContent=x.q;a.textContent=x.a;n.textContent=(k+1)+' / '+lines.length;
-    q.className='dq '+cl(x.ql);a.className='da '+cl(x.al)+(S.dHide?' drh':'')};
+  const now=k=>{const x=lines[k];if(!x)return;nowSet(x.q,x.a,'',(k+1)+' / '+lines.length,cl(x.ql),cl(x.al))};
+  now(0);bindNow();
   const N=rep===0?1:rep,inf=rep===0;
   const start=sg=>{const full=sg===segs,base=gramCb(full?N:1,inf&&full);
     playSegs(gramExpand(sg,'all',full?N:1),'Luyện phản xạ · '+o.title,{cb:i=>{base(i);if(i<0)return;const r=i%RPM;now(Math.floor(r/2));
@@ -1615,7 +1635,7 @@ async function importData(f){
 let segCb=null,lastSeg=-1;
 function segHL(i){
   document.querySelectorAll('[data-seg]').forEach(e=>e.classList.toggle('on',i>=0&&(' '+e.dataset.seg+' ').includes(' '+i+' ')));
-  const e=document.querySelector('[data-seg].on');if(e&&i>=0)e.scrollIntoView({block:'center',behavior:'smooth'});
+  const e=document.querySelector('[data-seg].on');if(e&&i>=0)seeIt(e);if(i>=0&&nowSegs)gNow(i);
 }
 async function askBat(){
   if(S.batAsked||!TTS)return;S.batAsked=true;persistS();
@@ -1884,9 +1904,11 @@ function lessonExtra(head,modes,L){
   const ptBar=PT?`<div style="display:flex;gap:8px;margin-bottom:10px"><button class="btn ${PT==='gram'?'':'sec'}" id="ptG" style="flex:1;padding:11px 6px">📖 Ngữ pháp ${nGr}</button><button class="btn ${PT==='ex'?'':'sec'}" id="ptE" style="flex:1;padding:11px 6px">✍️ Bài tập ${nEx}</button></div>`:'';
   const hint=TK?'Bấm "Thêm hội thoại", dán mỗi câu một dòng: câu '+LANGS[L.a][0]+' | nghĩa tiếng Việt. Dòng không có dấu | là tiêu đề. Bấm loa để nghe cả đoạn, chạm câu để nghe riêng.':'Bấm "Thêm ngữ pháp", dán nội dung của bạn vào rồi lưu. App giữ nguyên chữ bạn dán. Bấm loa để nghe, chạm chữ tím để nghe riêng. Chạm một mục để mở dài ra hoặc thu gọn lại.';
   const empty=`<div class="empty"><span class="kao">${isG?'(・・ ) ?':''}</span>${TK?'Chưa có hội thoại nào trong bài này.':PT==='ex'?'Chưa có bài tập nào trong bài này.':isG?'Chưa có ghi chú ngữ pháp nào trong bài này.':'Chưa có câu chuyện nào trong bài này.'}<br>Bấm nút bên trên để dán vào nhé!</div>`;
-  $('#app').innerHTML=head+`<main>${modes}${ptBar}<button class="btn" style="width:100%;padding:12px 8px;margin-bottom:10px" id="xAdd">${I.plus} ${TK?'Thêm hội thoại (dán câu | nghĩa)':PT==='ex'?'Thêm bài tập (dán nội dung)':'Thêm ngữ pháp (dán nội dung)'}</button><p class="hint" style="margin:0 0 12px">${hint}</p>${isG&&list.length?gCtl(L):''}${isG&&list.length?gTb(list.length):''}${list.length?B.html:empty}</main>
+  const hasNow=isG&&list.length&&B.segs.length;nowSegs=hasNow?B.segs:null;nowLns=null;
+  if(hasNow&&TK)B.html=B.html.replace(/class="sv"/g,'class="sv vtr'+(S.dHide?' drh':'')+'"');
+  $('#app').innerHTML=(hasNow?stkHtml(head,true):head)+`<main>${modes}${ptBar}<button class="btn" style="width:100%;padding:12px 8px;margin-bottom:10px" id="xAdd">${I.plus} ${TK?'Thêm hội thoại (dán câu | nghĩa)':PT==='ex'?'Thêm bài tập (dán nội dung)':'Thêm ngữ pháp (dán nội dung)'}</button><p class="hint" style="margin:0 0 12px">${hint}</p>${isG&&list.length?gCtl(L):''}${isG&&list.length?gTb(list.length):''}${list.length?B.html:empty}</main>
   <div class="player"><div class="row"><button class="btn play" id="playBtn">${I.play}</button><div class="grow">${isG?'<div id="gCnt" style="font-size:13px;font-weight:700;color:var(--p);min-height:0"></div>':''}${rateBlock()}</div></div></div>`;
-  bindModes();
+  bindModes();if(hasNow){gNow(B.order.length&&B.ranges[B.order[0]]?B.ranges[B.order[0]][0]:0);bindNow(TK?'.story .vtr':'')}
   $('#rate').oninput=e=>setRate(+e.target.value,false);$('#rate').onchange=e=>setRate(+e.target.value,true);
   const gPlay=(gis,one)=>{const sg=[];gis.forEach(k=>{const r=B.ranges[k];if(r)sg.push(...B.segs.slice(r[0],r[1]))});
     if(!sg.length)return toast(S.gWhat==='ex'?'Bài này chưa có bài tập thêm':'Chưa có nội dung để đọc');
@@ -2287,7 +2309,7 @@ function favView(){
   document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const o=items[+b.dataset.s];stopPlay();const tk=++token;sayItem(o.x,o.l,tk,false)});
   document.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const o=items[+b.dataset.u];o.x.star=false;persist();toast('Đã bỏ khỏi Yêu thích');favView()});
 }
-function lesson(){screen='lesson';S.last=Date.now();{const t=dstr(new Date());S.days=S.days||[];if(S.days[S.days.length-1]!==t){S.days.push(t);S.days=S.days.slice(-400)}if(cur&&!cur.virtual&&!cur.gramOnly)S.lastId=cur.id}try{persistS()}catch{}
+function lesson(){screen='lesson';nowSegs=null;nowLns=null;S.last=Date.now();{const t=dstr(new Date());S.days=S.days||[];if(S.days[S.days.length-1]!==t){S.days.push(t);S.days=S.days.slice(-400)}if(cur&&!cur.virtual&&!cur.gramOnly)S.lastId=cur.id}try{persistS()}catch{}
   stopPlay();segCb=null;
   if(cur.virtual)cur=cur.review?makeDue():cur.all?makeGroupAll(cur.all):makeStar();
   const L=cur,list=view(),all=L.items,kn=all.filter(x=>x.known).length;
@@ -2298,13 +2320,14 @@ function lesson(){screen='lesson';S.last=Date.now();{const t=dstr(new Date());S.
   if(mode==='story')mode='cards';
   if(mode==='gram'){if(L.virtual)mode='cards';else return lessonExtra(head,modes,L)}
   if(mode==='cards'){
-    const cardsHtml=list.length?`<div class="grid">${list.map((p,k)=>`<div class="pair ${sel&&sel.has(p)?'sel':''}"><span class="n">${k+1}</span>${sel?`<span class="tick">${sel.has(p)?'✓':''}</span>`:`<span class="badges">${p.star?I.star:''}${p.known?I.check:''}</span>`}<div class="w"><b class="${!sel&&S.say==='b'?'hid':''}">${esc(p.w)}</b><span class="${!sel&&S.say==='a'?'hid':''}">${esc(p.m)}</span>${p.ex?`<i class="${!sel&&S.say==='b'?'hid':''}">${esc(p.ex)}</i>`:''}</div>${sel?'':`<div class="acts"><button data-k="${k}" class="sp">${I.speaker}</button><button data-e="${k}" class="ed">${I.pencil}</button></div>`}</div>`).join('')}</div>`
+    const cardsHtml=list.length?`<div class="grid">${list.map((p,k)=>`<div class="pair ${sel&&sel.has(p)?'sel':''}"><span class="n">${k+1}</span>${sel?`<span class="tick">${sel.has(p)?'✓':''}</span>`:`<span class="badges">${p.star?I.star:''}${p.known?I.check:''}</span>`}<div class="w"><b class="${!sel&&S.say==='b'?'hid':''}${!sel&&L.a==='vi'?' vtr'+(S.dHide?' drh':''):''}">${esc(p.w)}</b><span class="${!sel&&S.say==='a'?'hid':''}${!sel&&L.a!=='vi'?' vtr'+(S.dHide?' drh':''):''}">${esc(p.m)}</span>${p.ex?`<i class="${!sel&&S.say==='b'?'hid':''}">${esc(p.ex)}</i>`:''}</div>${sel?'':`<div class="acts"><button data-k="${k}" class="sp">${I.speaker}</button><button data-e="${k}" class="ed">${I.pencil}</button></div>`}</div>`).join('')}</div>`
       :`<div class="empty"><span class="kao"></span>${filter==='todo'?'Bạn đã thuộc hết rồi, giỏi quá!':filter==='known'?'Chưa có từ nào được đánh dấu đã thuộc.':'Bài này chưa có từ nào.'}</div>`;
     const bottom=sel?`<div class="selbar"><div class="top"><b>Đã chọn ${sel.size}</b><button id="sAll">${sel.size===list.length&&list.length?'Bỏ chọn hết':'Chọn hết'}</button></div><div class="g">
       ${L.virtual&&!L.all?`<button class="btn sec" id="sUnstar">${I.star} Bỏ khỏi Sổ ôn</button>`:`<button class="btn" id="sStar">${I.star} Thêm vào Sổ ôn</button>`}
       <button class="btn okc" id="sKnown">${I.check} Đã thuộc</button><button class="btn sec" id="sTodo">${I.reset} Chưa thuộc</button><button class="btn sec" id="sDone">Xong</button></div></div>`
       :`<div class="player"><div class="prow"><button class="btn play" id="playBtn">${I.play}</button><div class="pgrow">${rateBlock()}</div></div><button class="how" id="howBtn">${I.gear} Cách đọc <span>${howSum()}</span> ›</button></div>`;
-    $('#app').innerHTML=head+`<main style="padding-bottom:${sel?150:215}px">${modes}${sel?'':srBar()}${chips}${cardsHtml}</main>`+bottom;
+    $('#app').innerHTML=(sel||!list.length?head:stkHtml(head,true))+`<main style="padding-bottom:${sel?150:215}px">${modes}${sel?'':srBar()}${chips}${cardsHtml}</main>`+bottom;
+    if(!sel&&list.length){vNow(Math.min(Math.max(idx,0),list.length-1));bindNow('.pair .vtr')}
     if(sel){
       const act=f=>{if(!sel.size){toast('Hãy chạm vào thẻ để chọn từ trước nhé');return 0}sel.forEach(f);persist();const n=sel.size;sel=null;lesson();return n};
       document.querySelectorAll('.pair').forEach((p,k)=>p.onclick=()=>{const it=list[k];sel.has(it)?sel.delete(it):sel.add(it);lesson()});
