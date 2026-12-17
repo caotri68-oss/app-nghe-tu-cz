@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi"><head>
 <script>/* cập nhật nóng v12: nếu đã tải bản mới về máy thì chạy bản đó thay cho bản trong APK */
-window.__BV=23;
+window.__BV=24;
 (function(){if(window.__HOT)return;try{var u=localStorage.getItem('upd_html'),v=+localStorage.getItem('upd_v')||0;
 if(!u)return;if(v<=window.__BV){localStorage.removeItem('upd_html');localStorage.removeItem('upd_v');localStorage.removeItem('upd_try');return}
 var t=+localStorage.getItem('upd_try')||0;
@@ -570,7 +570,7 @@ body{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
   <h2 style="margin:0 0 10px"><span data-ic="flower"></span> Cài đặt giọng đọc</h2>
   <p class="hint">Chọn giọng cho từng ngôn ngữ. Nếu thiếu giọng tiếng Séc hoặc Việt, vào Cài đặt Android → Quản lý chung → Chuyển văn bản thành giọng nói → Google → Cài đặt dữ liệu giọng nói để tải về.</p>
   <div id="voiceList"></div>
-  <label class="hint">Lặp lại mỗi từ: <b id="repV"></b> lần</label><input type="range" id="rep" min="1" max="10" step="1" style="width:100%">
+  <label class="hint">Lặp lại mỗi từ: <b id="repV"></b> lần</label><input type="range" id="rep" min="1" max="50" step="1" style="width:100%">
   <label class="chk"><input type="checkbox" id="exOn"> Đọc cả câu ví dụ</label>
   <label class="hint">Khoảng nghỉ giữa các câu: <b id="gapV"></b>s</label><input type="range" id="gap" min="0" max="5" step="0.5" style="width:100%">
   <label class="hint" style="margin-top:14px;display:block">Chuyển bài học sang điện thoại khác (ví dụ từ Android sang iPhone):</label>
@@ -637,7 +637,7 @@ body{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.0/tesseract.min.js"></script>
 <script>
-const APP_VER='v23 · 17.12.26';   // số phiên bản: scripts/bump-ver.py tự tăng khi build APK
+const APP_VER='v24 · 17.12.26';   // số phiên bản: scripts/bump-ver.py tự tăng khi build APK
 const LANGS={cs:['Tiếng Séc','cs-CZ','ces'],en:['Tiếng Anh','en-US','eng'],ja:['Tiếng Nhật','ja-JP','jpn'],de:['Tiếng Đức','de-DE','deu'],vi:['Tiếng Việt','vi-VN','vie']};
 const LFLAG={cs:'🇨🇿',en:'🇬🇧',ja:'🇯🇵',de:'🇩🇪'},LEARN=['cs','en','ja','de'];
 const lShort=k=>(LANGS[k]||LANGS.cs)[0].replace('Tiếng ','');
@@ -767,12 +767,15 @@ let lessons=(load('lessons',null)||[{id:1,title:'Mẫu: Chào hỏi',a:'cs',b:'v
 lessons.forEach(l=>l.items=l.items.map(norm));
 let pendingEx={};
 let S=Object.assign({loop:false,batAsked:false,say:'both',order:'cs',name:SPACE==='con'?'Con':'Robert',char:'bear',fairy:'star',last:0,days:[],bd:[],lastId:0,srv:'',tok:'',autoCard:true,rate:1,rep:1,gap:1,ex:false,lang:'cs',voices:{}},load('settings',{}));
-if(S.rep>10)S.rep=10;
+if(S.rep>50)S.rep=50;
 if(!S.rmode)S.rmode=S.loop?'all':(S.rep>1?'each':'off');
 if(!S.repN)S.repN=S.rep>1?S.rep:3;
 // v23: S.repInf = đọc mãi câu đang chọn (đến khi bấm ⏹)
-const oneMode=()=>S.rmode==='one'||(S.rmode==='each'&&!!S.repInf);
-function applyRepMode(){const m=S.rmode,inf=!!S.repInf&&(m==='each'||m==='one');S.loop=m==='all'||inf;S.rep=inf?1:(m==='each'||m==='one')?S.repN:1}
+// v24: gộp 'Chỉ câu đang chọn' vào 'Lặp từng câu' + công tắc S.adv (tự sang câu tiếp)
+if(!S.m24){S.m24=1;if(S.rmode==='one'){S.rmode='each';S.adv=false}else if(S.adv===undefined)S.adv=true;save('settings',S)}
+if(S.rmode==='one'){S.rmode='each';S.adv=false}
+const oneMode=()=>S.rmode==='each'&&(!!S.repInf||S.adv===false);
+function applyRepMode(){const m=S.rmode,inf=!!S.repInf&&m==='each';S.loop=m==='all'||inf;S.rep=inf?1:m==='each'?S.repN:1}
 applyRepMode();
 if(!S.tok)S.tok='nghe-9ce853e98f5c';
 if(!S.srv&&window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())S.srv='https://nghe-tu-vung.onrender.com';
@@ -2091,26 +2094,27 @@ $('#menuClose').onclick=()=>$('#menuModal').classList.remove('show');
 function howSum(){const L=cur,A=LANGS[L.a][0].replace('Tiếng ','');
   const say=S.say==='both'?'Cả hai':S.say==='a'?'Chỉ '+A:'Chỉ Việt';
   const ord=S.say==='both'?(S.order==='vi'?'Việt trước':lShort(L.a)+' trước'):'';
-  const xN=S.repInf?' 🔁 mãi':' ×'+S.repN,rep={off:'Không lặp',each:'Lặp từng câu'+xN,all:'Lặp cả bài',one:'Chỉ câu chọn'+xN}[S.rmode]||'Không lặp';
+  const xN=S.repInf?' 🔁 mãi':' ×'+S.repN+(S.adv===false?' · dừng':' · ▶▶'),rep={off:'Không lặp',each:'Lặp từng câu'+xN,all:'Lặp cả bài'}[S.rmode]||'Không lặp';
   return [say,ord,rep].filter(Boolean).join(' · ')}
 function openHow(){
   const L=cur,A=LANGS[L.a][0].replace('Tiếng ','');
   const seg=(id,arr,cur2)=>`<div class="seg" id="${id}">${arr.map(([k,t])=>`<button data-v="${k}" class="${cur2===k?'on':''}">${t}</button>`).join('')}</div>`;
-  const modes=[['off','Không lặp','Đọc hết bài rồi dừng'],['each','Lặp từng câu','Mỗi từ hoặc câu đọc nhiều lần rồi mới sang câu kế'],['all','Lặp cả bài','Hết bài tự quay lại từ đầu'],['one','Chỉ câu đang chọn','Bấm vào một thẻ, app đọc riêng câu đó rồi dừng']];
+  const modes=[['off','Không lặp','Đọc hết bài rồi dừng'],['each','Lặp từng câu','Mỗi câu đọc nhiều lần; bắt đầu từ câu bạn chạm chọn'],['all','Lặp cả bài','Hết bài tự quay lại từ đầu']];
   $('#howBody').innerHTML=`<div class="hgroup" style="margin-top:6px">Đọc gì</div>${seg('hSay',[['both','Cả hai'],['a','Chỉ '+A],['b','Chỉ Việt']],S.say)}
   ${S.say==='both'?`<div class="hgroup">Đọc thứ tiếng nào trước</div>${seg('hOrd',[['cs',lShort(L.a)+' trước'],['vi','Việt trước']],S.order||'cs')}`:''}
   <div class="hgroup">Lặp lại</div>${modes.map(([k,t,d])=>`<button class="hopt ${S.rmode===k?'on':''}" data-m="${k}"><span class="dot"></span><span><b>${t}</b><small>${d}</small></span></button>`).join('')}
-  ${(S.rmode==='each'||S.rmode==='one')?`<div class="hgroup">Số lần lặp</div><div class="stp"><button id="hMinus">−</button><b id="hN">${S.repInf?'∞ mãi':S.repN+' lần'}</b><button id="hPlus">+</button></div><div style="text-align:center;margin-top:8px"><span id="hInf" role="button" class="chip ${S.repInf?'on':''}" style="display:inline-block;padding:10px 22px;font-size:15px;cursor:pointer">∞ Đọc mãi</span></div>${S.repInf?'<p class="hint" style="margin:6px 0 0">Câu đang chọn đọc lặp mãi (cả ví dụ) đến khi bạn bấm ⏹</p>':''}`:''}
+  ${S.rmode==='each'?`<div class="hgroup">Số lần lặp</div><div class="stp"><button id="hMinus">−</button><b id="hN">${S.repInf?'∞ mãi':S.repN+' lần'}</b><button id="hPlus">+</button></div><div class="seg" id="hQ" style="margin-top:8px">${[10,20,30,50].map(v=>`<button data-q="${v}" class="${!S.repInf&&S.repN===v?'on':''}">${v}</button>`).join('')}<button data-q="inf" class="${S.repInf?'on':''}">∞ Mãi</button></div><label class="hopt" style="cursor:pointer;margin-top:10px;${S.repInf?'opacity:.45':''}"><input type="checkbox" id="hAdv" ${S.adv!==false?'checked':''} ${S.repInf?'disabled':''}><span><b>▶▶ Tự sang câu tiếp</b><small>${S.repInf?'Đang đọc mãi một câu nên không chuyển câu':S.adv!==false?'Đọc xong '+S.repN+' lần thì tự chuyển câu kế':'Đọc xong '+S.repN+' lần thì dừng ở câu đó'}</small></span></label>${S.repInf?'<p class="hint" style="margin:6px 0 0">Câu đang chọn đọc lặp mãi (cả ví dụ) đến khi bạn bấm ⏹</p>':''}`:''}
   <div class="hgroup">Khác</div><label class="hopt" style="cursor:pointer"><input type="checkbox" id="hEx" ${S.ex?'checked':''}><span><b>Đọc cả câu ví dụ</b></span></label>
   <div class="hgroup">Nghỉ giữa các từ: <b id="hGv">${S.gap} giây</b></div><input type="range" id="hGap" min="0" max="5" step="0.5" value="${S.gap}" style="width:100%">`;
   const sync=()=>{const b=$('#howBtn');if(b)b.querySelector('span').textContent=howSum()};
   const redraw=()=>{persistS();applyRepMode();if(au)au.loop=!!S.loop;if(TTS)TTS.setLoop({loop:S.loop}).catch(()=>{});sync();openHow()};
   document.querySelectorAll('#hSay button').forEach(b=>b.onclick=()=>{S.say=b.dataset.v;persistS();lesson();openHow()});
   document.querySelectorAll('#hOrd button').forEach(b=>b.onclick=()=>{S.order=b.dataset.v;redraw()});
-  document.querySelectorAll('#howBody .hopt[data-m]').forEach(b=>b.onclick=()=>{S.rmode=b.dataset.m;if((S.rmode==='each'||S.rmode==='one')&&S.repN<2)S.repN=3;redraw();
-    toast({off:'Không lặp',each:S.repInf?'Đọc mãi câu đang chọn':'Mỗi câu sẽ đọc '+S.repN+' lần',all:'Lặp cả bài: hết bài tự quay lại từ đầu',one:S.repInf?'Đọc mãi câu đang chọn':'Bấm một thẻ để đọc riêng câu đó '+S.repN+' lần'}[S.rmode])});
-  if($('#hMinus')){$('#hMinus').onclick=()=>{if(S.repInf)S.repInf=false;else S.repN=Math.max(2,S.repN-1);redraw()};$('#hPlus').onclick=()=>{if(S.repInf)S.repInf=false;else S.repN=Math.min(10,S.repN+1);redraw()};
-    $('#hInf').onclick=()=>{S.repInf=!S.repInf;redraw();toast(S.repInf?'🔁 Đọc mãi câu đang chọn — bấm ⏹ để dừng':'Đọc '+S.repN+' lần')}}
+  document.querySelectorAll('#howBody .hopt[data-m]').forEach(b=>b.onclick=()=>{S.rmode=b.dataset.m;if(S.rmode==='each'&&S.repN<2)S.repN=3;redraw();
+    toast({off:'Không lặp',each:S.repInf?'Đọc mãi câu đang chọn':'Mỗi câu sẽ đọc '+S.repN+' lần',all:'Lặp cả bài: hết bài tự quay lại từ đầu'}[S.rmode])});
+  if($('#hMinus')){$('#hMinus').onclick=()=>{if(S.repInf)S.repInf=false;else S.repN=Math.max(2,S.repN-1);redraw()};$('#hPlus').onclick=()=>{if(S.repInf)S.repInf=false;else S.repN=Math.min(50,S.repN+1);redraw()};
+    document.querySelectorAll('#hQ button').forEach(b=>b.onclick=()=>{const q=b.dataset.q;if(q==='inf'){S.repInf=!S.repInf;toast(S.repInf?'🔁 Đọc mãi câu đang chọn — bấm ⏹ để dừng':'Đọc '+S.repN+' lần')}else{S.repInf=false;S.repN=+q;toast('Mỗi câu đọc '+q+' lần')}redraw()});
+    $('#hAdv').onchange=e=>{S.adv=e.target.checked;redraw();toast(S.adv?'Đọc xong tự sang câu tiếp':'Đọc xong thì dừng ở câu đó')}}
   $('#hEx').onchange=e=>{S.ex=e.target.checked;persistS()};
   $('#hGap').oninput=e=>{S.gap=+e.target.value;$('#hGv').textContent=S.gap+' giây';persistS()};
   $('#howModal').classList.add('show')}
