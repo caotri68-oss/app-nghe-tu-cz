@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi"><head>
 <script>/* cập nhật nóng v12: nếu đã tải bản mới về máy thì chạy bản đó thay cho bản trong APK */
-window.__BV=22;
+window.__BV=23;
 (function(){if(window.__HOT)return;try{var u=localStorage.getItem('upd_html'),v=+localStorage.getItem('upd_v')||0;
 if(!u)return;if(v<=window.__BV){localStorage.removeItem('upd_html');localStorage.removeItem('upd_v');localStorage.removeItem('upd_try');return}
 var t=+localStorage.getItem('upd_try')||0;
@@ -637,7 +637,7 @@ body{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.0/tesseract.min.js"></script>
 <script>
-const APP_VER='v22 · 17.12.26';   // số phiên bản: scripts/bump-ver.py tự tăng khi build APK
+const APP_VER='v23 · 17.12.26';   // số phiên bản: scripts/bump-ver.py tự tăng khi build APK
 const LANGS={cs:['Tiếng Séc','cs-CZ','ces'],en:['Tiếng Anh','en-US','eng'],ja:['Tiếng Nhật','ja-JP','jpn'],de:['Tiếng Đức','de-DE','deu'],vi:['Tiếng Việt','vi-VN','vie']};
 const LFLAG={cs:'🇨🇿',en:'🇬🇧',ja:'🇯🇵',de:'🇩🇪'},LEARN=['cs','en','ja','de'];
 const lShort=k=>(LANGS[k]||LANGS.cs)[0].replace('Tiếng ','');
@@ -770,7 +770,9 @@ let S=Object.assign({loop:false,batAsked:false,say:'both',order:'cs',name:SPACE=
 if(S.rep>10)S.rep=10;
 if(!S.rmode)S.rmode=S.loop?'all':(S.rep>1?'each':'off');
 if(!S.repN)S.repN=S.rep>1?S.rep:3;
-function applyRepMode(){const m=S.rmode;S.loop=m==='all';S.rep=(m==='each'||m==='one')?S.repN:1}
+// v23: S.repInf = đọc mãi câu đang chọn (đến khi bấm ⏹)
+const oneMode=()=>S.rmode==='one'||(S.rmode==='each'&&!!S.repInf);
+function applyRepMode(){const m=S.rmode,inf=!!S.repInf&&(m==='each'||m==='one');S.loop=m==='all'||inf;S.rep=inf?1:(m==='each'||m==='one')?S.repN:1}
 applyRepMode();
 if(!S.tok)S.tok='nghe-9ce853e98f5c';
 if(!S.srv&&window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())S.srv='https://nghe-tu-vung.onrender.com';
@@ -1273,7 +1275,7 @@ async function playFrom(start){
   if(TTS){
     stopPlay();hookNative();
     const list=view();if(!list.length)return;
-    const one=S.rmode==='one',st1=Math.min(Math.max(start,0),list.length-1);
+    const one=oneMode(),st1=Math.min(Math.max(start,0),list.length-1);
     const steps=one?buildSteps([list[st1]],cur,st1):buildSteps(list,cur),s0=one?0:Math.max(0,steps.findIndex(x=>x.i>=start));
     playing=true;updPlay();mark(one?st1:start);
     await askBat();
@@ -1282,21 +1284,21 @@ async function playFrom(start){
     return;
   }
   stopPlay();
-  if(srvUrl()&&S.rmode!=='one')return playAudio(start);
+  if(srvUrl()&&!oneMode())return playAudio(start);
   return playSpeech(start);
 }
 async function playSpeech(start){
   stopPlay();const tk=++token;playing=true;updPlay();
   const L=cur,list=view();let s=start;
   while(tk===token&&list.length){
-    for(let i=s;i<(S.rmode==='one'?Math.min(s+1,list.length):list.length)&&tk===token;i++){
+    for(let i=s;i<(oneMode()?Math.min(s+1,list.length):list.length)&&tk===token;i++){
       mark(i);
       for(let r=0;r<S.rep&&tk===token;r++){
         await sayItem(list[i],L,tk,S.ex&&r===S.rep-1);if(tk!==token)break;
         await wait(S.gap*1000,tk);
       }
     }
-    if(!S.loop)break;s=0;
+    if(!S.loop)break;if(!oneMode())s=0;
   }
   if(tk===token){playing=false;idx=-1;mark(-1);updPlay()}
 }
@@ -2089,7 +2091,7 @@ $('#menuClose').onclick=()=>$('#menuModal').classList.remove('show');
 function howSum(){const L=cur,A=LANGS[L.a][0].replace('Tiếng ','');
   const say=S.say==='both'?'Cả hai':S.say==='a'?'Chỉ '+A:'Chỉ Việt';
   const ord=S.say==='both'?(S.order==='vi'?'Việt trước':lShort(L.a)+' trước'):'';
-  const rep={off:'Không lặp',each:'Lặp từng câu ×'+S.repN,all:'Lặp cả bài',one:'Chỉ câu chọn ×'+S.repN}[S.rmode]||'Không lặp';
+  const xN=S.repInf?' 🔁 mãi':' ×'+S.repN,rep={off:'Không lặp',each:'Lặp từng câu'+xN,all:'Lặp cả bài',one:'Chỉ câu chọn'+xN}[S.rmode]||'Không lặp';
   return [say,ord,rep].filter(Boolean).join(' · ')}
 function openHow(){
   const L=cur,A=LANGS[L.a][0].replace('Tiếng ','');
@@ -2098,7 +2100,7 @@ function openHow(){
   $('#howBody').innerHTML=`<div class="hgroup" style="margin-top:6px">Đọc gì</div>${seg('hSay',[['both','Cả hai'],['a','Chỉ '+A],['b','Chỉ Việt']],S.say)}
   ${S.say==='both'?`<div class="hgroup">Đọc thứ tiếng nào trước</div>${seg('hOrd',[['cs',lShort(L.a)+' trước'],['vi','Việt trước']],S.order||'cs')}`:''}
   <div class="hgroup">Lặp lại</div>${modes.map(([k,t,d])=>`<button class="hopt ${S.rmode===k?'on':''}" data-m="${k}"><span class="dot"></span><span><b>${t}</b><small>${d}</small></span></button>`).join('')}
-  ${(S.rmode==='each'||S.rmode==='one')?`<div class="hgroup">Số lần lặp</div><div class="stp"><button id="hMinus">−</button><b id="hN">${S.repN} lần</b><button id="hPlus">+</button></div>`:''}
+  ${(S.rmode==='each'||S.rmode==='one')?`<div class="hgroup">Số lần lặp</div><div class="stp"><button id="hMinus">−</button><b id="hN">${S.repInf?'∞ mãi':S.repN+' lần'}</b><button id="hPlus">+</button></div><div style="text-align:center;margin-top:8px"><span id="hInf" role="button" class="chip ${S.repInf?'on':''}" style="display:inline-block;padding:10px 22px;font-size:15px;cursor:pointer">∞ Đọc mãi</span></div>${S.repInf?'<p class="hint" style="margin:6px 0 0">Câu đang chọn đọc lặp mãi (cả ví dụ) đến khi bạn bấm ⏹</p>':''}`:''}
   <div class="hgroup">Khác</div><label class="hopt" style="cursor:pointer"><input type="checkbox" id="hEx" ${S.ex?'checked':''}><span><b>Đọc cả câu ví dụ</b></span></label>
   <div class="hgroup">Nghỉ giữa các từ: <b id="hGv">${S.gap} giây</b></div><input type="range" id="hGap" min="0" max="5" step="0.5" value="${S.gap}" style="width:100%">`;
   const sync=()=>{const b=$('#howBtn');if(b)b.querySelector('span').textContent=howSum()};
@@ -2106,8 +2108,9 @@ function openHow(){
   document.querySelectorAll('#hSay button').forEach(b=>b.onclick=()=>{S.say=b.dataset.v;persistS();lesson();openHow()});
   document.querySelectorAll('#hOrd button').forEach(b=>b.onclick=()=>{S.order=b.dataset.v;redraw()});
   document.querySelectorAll('#howBody .hopt[data-m]').forEach(b=>b.onclick=()=>{S.rmode=b.dataset.m;if((S.rmode==='each'||S.rmode==='one')&&S.repN<2)S.repN=3;redraw();
-    toast({off:'Không lặp',each:'Mỗi câu sẽ đọc '+S.repN+' lần',all:'Lặp cả bài: hết bài tự quay lại từ đầu',one:'Bấm một thẻ để đọc riêng câu đó '+S.repN+' lần'}[S.rmode])});
-  if($('#hMinus')){$('#hMinus').onclick=()=>{S.repN=Math.max(2,S.repN-1);redraw()};$('#hPlus').onclick=()=>{S.repN=Math.min(10,S.repN+1);redraw()}}
+    toast({off:'Không lặp',each:S.repInf?'Đọc mãi câu đang chọn':'Mỗi câu sẽ đọc '+S.repN+' lần',all:'Lặp cả bài: hết bài tự quay lại từ đầu',one:S.repInf?'Đọc mãi câu đang chọn':'Bấm một thẻ để đọc riêng câu đó '+S.repN+' lần'}[S.rmode])});
+  if($('#hMinus')){$('#hMinus').onclick=()=>{if(S.repInf)S.repInf=false;else S.repN=Math.max(2,S.repN-1);redraw()};$('#hPlus').onclick=()=>{if(S.repInf)S.repInf=false;else S.repN=Math.min(10,S.repN+1);redraw()};
+    $('#hInf').onclick=()=>{S.repInf=!S.repInf;redraw();toast(S.repInf?'🔁 Đọc mãi câu đang chọn — bấm ⏹ để dừng':'Đọc '+S.repN+' lần')}}
   $('#hEx').onchange=e=>{S.ex=e.target.checked;persistS()};
   $('#hGap').oninput=e=>{S.gap=+e.target.value;$('#hGv').textContent=S.gap+' giây';persistS()};
   $('#howModal').classList.add('show')}
@@ -2421,7 +2424,7 @@ function openSet(){
   document.querySelectorAll('#voiceList select').forEach(s=>s.onchange=()=>{S.voices[s.dataset.l]=s.value||undefined;persistS();speak('Test',s.dataset.l,token)});
   if(NATIVE)$('#voiceList').innerHTML='<p class="hint">App đang dùng giọng đọc của Android. Muốn đổi giọng: Cài đặt Android > Quản lý chung > Chuyển văn bản thành giọng nói.</p>';
   $('#rep').value=S.repN;$('#repV').textContent=S.repN;$('#gap').value=S.gap;$('#gapV').textContent=S.gap;$('#exOn').checked=S.ex;
-  $('#rep').oninput=e=>{S.repN=+e.target.value;if(S.repN>1&&S.rmode==='off')S.rmode='each';if(S.repN===1&&S.rmode==='each')S.rmode='off';applyRepMode();$('#repV').textContent=S.repN;persistS()};
+  $('#rep').oninput=e=>{S.repN=+e.target.value;S.repInf=false;if(S.repN>1&&S.rmode==='off')S.rmode='each';if(S.repN===1&&S.rmode==='each')S.rmode='off';applyRepMode();$('#repV').textContent=S.repN;persistS()};
   $('#gap').oninput=e=>{S.gap=+e.target.value;$('#gapV').textContent=S.gap;persistS()};
   $('#exOn').onchange=e=>{S.ex=e.target.checked;persistS()};
   $('#setModal').classList.add('show');
