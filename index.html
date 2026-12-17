@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi"><head>
 <script>/* cập nhật nóng v12: nếu đã tải bản mới về máy thì chạy bản đó thay cho bản trong APK */
-window.__BV=25;
+window.__BV=26;
 (function(){if(window.__HOT)return;try{var u=localStorage.getItem('upd_html'),v=+localStorage.getItem('upd_v')||0;
 if(!u)return;if(v<=window.__BV){localStorage.removeItem('upd_html');localStorage.removeItem('upd_v');localStorage.removeItem('upd_try');return}
 var t=+localStorage.getItem('upd_try')||0;
@@ -637,7 +637,7 @@ body{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.0/tesseract.min.js"></script>
 <script>
-const APP_VER='v25 · 17.12.26';   // số phiên bản: scripts/bump-ver.py tự tăng khi build APK
+const APP_VER='v26 · 17.12.26';   // số phiên bản: scripts/bump-ver.py tự tăng khi build APK
 const LANGS={cs:['Tiếng Séc','cs-CZ','ces'],en:['Tiếng Anh','en-US','eng'],ja:['Tiếng Nhật','ja-JP','jpn'],de:['Tiếng Đức','de-DE','deu'],vi:['Tiếng Việt','vi-VN','vie']};
 const LFLAG={cs:'🇨🇿',en:'🇬🇧',ja:'🇯🇵',de:'🇩🇪'},LEARN=['cs','en','ja','de'];
 const lShort=k=>(LANGS[k]||LANGS.cs)[0].replace('Tiếng ','');
@@ -1262,7 +1262,7 @@ function buildSteps(list,L,base=0){
       if(S.say!=='a')steps.push({t:'s',text:sayClean(it.m),lang:B1,i,label});
       if(S.say==='both'&&readFirstVi())steps.reverse();
       st.push(...steps);
-      if(S.ex&&it.ex&&S.say!=='b'&&r===S.rep-1){st.push({t:'w',ms:400,i,label});st.push({t:'s',text:sayClean(it.ex),lang:A,i,label})}
+      if(S.ex&&it.ex&&S.say!=='b'){st.push({t:'w',ms:400,i,label});st.push({t:'s',text:sayClean(it.ex),lang:A,i,label})}
       st.push({t:'w',ms:Math.round(S.gap*1000)+1,i,label});
     }});
   return st;
@@ -1297,7 +1297,7 @@ async function playSpeech(start){
     for(let i=s;i<(oneMode()?Math.min(s+1,list.length):list.length)&&tk===token;i++){
       mark(i);
       for(let r=0;r<S.rep&&tk===token;r++){
-        await sayItem(list[i],L,tk,S.ex&&r===S.rep-1);if(tk!==token)break;
+        await sayItem(list[i],L,tk,S.ex);if(tk!==token)break;
         await wait(S.gap*1000,tk);
       }
     }
